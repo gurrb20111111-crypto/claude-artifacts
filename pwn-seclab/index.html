@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>pwn.seclab — 바이너리 익스플로잇 트레이너</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#121722; --panel2:#0e131c; --line:#1f2733;
+    --ink:#cdd6e4; --dim:#7d8aa0; --mut:#5a6578;
+    --grn:#4ade80; --red:#f87171; --ylw:#fbbf24; --cyn:#38bdf8; --mag:#c084fc;
+    --accent:#4ade80;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono","Fira Code",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:14px;line-height:1.5}
+  body{max-width:1120px;margin:0 auto;padding:20px 18px 80px}
+  a{color:var(--cyn)}
+  h1,h2,h3{line-height:1.25}
+  .head{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#131a26,#0d131d);padding:18px 20px;margin-bottom:16px}
+  .head h1{margin:0 0 6px;font-size:20px;letter-spacing:.5px}
+  .head h1 .b{color:var(--grn)}
+  .head p{margin:4px 0 0;color:var(--dim);font-size:12.5px}
+  .prompt::before{content:"$ ";color:var(--grn)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+  .tab{border:1px solid var(--line);background:var(--panel2);color:var(--dim);
+       padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;white-space:nowrap;transition:.12s}
+  .tab:hover{color:var(--ink);border-color:#2b3647}
+  .tab.active{background:var(--panel);color:var(--grn);border-color:#2f6b43;box-shadow:inset 0 0 0 1px #234e32}
+  .tab .lk{color:var(--mut);margin-right:6px}
+  .tab.done .lk{color:var(--grn)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden}
+  .card>h3{margin:0;padding:10px 14px;font-size:12px;letter-spacing:.6px;text-transform:uppercase;
+           color:var(--dim);border-bottom:1px solid var(--line);background:var(--panel2)}
+  .card .body{padding:14px}
+  pre,code{font-family:var(--mono)}
+  pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.55}
+  .src .kw{color:var(--mag)} .src .fn{color:var(--cyn)} .src .str{color:var(--ylw)}
+  .src .cm{color:var(--mut)} .src .warn{color:var(--red)}
+  .checksec span{display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:999px;font-size:11.5px;border:1px solid var(--line)}
+  .on{color:var(--red);border-color:#5c2626!important;background:#1b1113}
+  .off{color:var(--grn);border-color:#255034!important;background:#0f1a12}
+  .goal{font-size:12.5px;color:var(--ink);background:#0f1722;border:1px solid var(--line);border-left:3px solid var(--cyn);
+        padding:10px 12px;border-radius:8px;margin:0 0 12px}
+  .goal b{color:var(--cyn)}
+  /* stack viz */
+  .stack{display:flex;flex-direction:column-reverse;gap:3px;font-size:11.5px}
+  .slot{border:1px solid var(--line);border-radius:6px;padding:6px 10px;display:flex;justify-content:space-between;
+        align-items:center;background:var(--panel2);gap:8px}
+  .slot .addr{color:var(--mut);font-size:10.5px}
+  .slot .nm{color:var(--dim)}
+  .slot.buf{border-color:#2b3647}
+  .slot.canary{border-color:#5c4a1f;background:#17130a}
+  .slot.rbp{border-color:#2b3647}
+  .slot.ret{border-color:#2f6b43;background:#0f1a12}
+  .slot .v{font-size:11px;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fill-A{color:#5a6578}
+  .fill-ok{color:var(--grn)} .fill-bad{color:var(--red)} .fill-val{color:var(--ylw)}
+  /* builder */
+  .blocks{display:flex;flex-direction:column;gap:7px;margin-bottom:10px;min-height:20px}
+  .blk{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--panel2)}
+  .blk .tag{font-size:10.5px;color:var(--mut);min-width:64px}
+  .blk .lbl{flex:1;font-size:12px}
+  .blk input{width:92px;background:#0a0e15;border:1px solid var(--line);color:var(--ink);border-radius:6px;
+             padding:4px 7px;font-family:var(--mono);font-size:12px}
+  .blk .x{cursor:pointer;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 8px}
+  .blk .x:hover{color:var(--red);border-color:#5c2626}
+  .blk.pad{border-left:3px solid #3a4557}
+  .blk.val{border-left:3px solid var(--ylw)}
+  .blk.sym{border-left:3px solid var(--grn)}
+  .addbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;
+       padding:7px 11px;cursor:pointer;font-family:var(--mono);font-size:12px;transition:.12s}
+  .btn:hover{border-color:#2b3647;background:#161c28}
+  .btn.go{background:#10281a;border-color:#2f6b43;color:var(--grn);font-weight:600}
+  .btn.go:hover{background:#133a22}
+  .btn.ghost{color:var(--dim)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  select{background:#0a0e15;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 9px;
+         font-family:var(--mono);font-size:12px}
+  .meter{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);margin:8px 0}
+  .meter b{color:var(--ink)}
+  .hexprev{font-size:11px;color:var(--mut);background:#0a0e15;border:1px solid var(--line);border-radius:8px;
+           padding:8px 10px;margin-top:8px;white-space:pre-wrap;word-break:break-all;max-height:84px;overflow:auto}
+  /* console */
+  .term{background:#07090d;border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:120px;
+        font-size:12.5px;white-space:pre-wrap;word-break:break-word}
+  .term .ok{color:var(--grn)} .term .bad{color:var(--red)} .term .inf{color:var(--cyn)}
+  .term .w{color:var(--ylw)} .term .d{color:var(--mut)}
+  .hint{margin-top:10px;font-size:12px;color:var(--dim)}
+  .hint summary{cursor:pointer;color:var(--ylw)}
+  .hint p{margin:6px 0 0;padding-left:4px;border-left:2px solid var(--line)}
+  .leakbtn{margin:10px 0}
+  .foot{margin-top:18px;color:var(--mut);font-size:11.5px;text-align:center}
+  .badge{display:inline-block;font-size:10px;color:var(--grn);border:1px solid #2f6b43;border-radius:999px;padding:1px 8px;margin-left:8px}
+  .flash{animation:fl .5s}
+  @keyframes fl{0%{background:#13261a}100%{background:var(--panel2)}}
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1><span class="b">pwn</span>.seclab <span class="badge">CS 6265 스타일 트레이너</span></h1>
+    <p class="prompt">리턴 주소를 덮어 프로그램 흐름을 가로채는 과정을 직접 조립하고 실행해 보세요. 모두 시뮬레이션이며, 실제 시스템은 공격하지 않습니다.</p>
+    <p style="margin-top:6px">공식 튜토리얼: <a href="https://tc.gts3.org/cs6265/tut/index.html" target="_blank" rel="noopener">tc.gts3.org/cs6265/tut</a> · 실제 랩은 Georgia Tech 수강생용 VM에서 진행됩니다.</p>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="goal" id="goal"></div>
+
+  <div class="grid">
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <h3>vuln.c — 취약 프로그램</h3>
+        <div class="body src"><pre id="src"></pre></div>
+      </div>
+      <div class="card">
+        <h3>checksec — 걸린 보호 기법</h3>
+        <div class="body checksec" id="checksec"></div>
+      </div>
+      <div class="card">
+        <h3>스택 레이아웃 (아래 → 위로 주소 증가)</h3>
+        <div class="body"><div class="stack" id="stack"></div></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <h3>페이로드 조립기</h3>
+        <div class="body">
+          <div id="leakwrap"></div>
+          <div class="addbar" id="addbar"></div>
+          <div class="blocks" id="blocks"></div>
+          <div class="meter">
+            <span>페이로드 길이: <b id="plen">0</b> 바이트</span>
+            <span>리턴 주소까지 오프셋: <b id="poff">?</b></span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn go" id="run">▶ 익스플로잇 실행</button>
+            <button class="btn ghost" id="reset">초기화</button>
+          </div>
+          <div class="hexprev" id="hex"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>실행 결과 (seclab@pwn)</h3>
+        <div class="body"><div class="term" id="term"><span class="d">페이로드를 조립하고 [익스플로잇 실행]을 누르세요.</span></div></div>
+      </div>
+      <div class="card">
+        <h3>개념 설명</h3>
+        <div class="body"><div id="concept" style="font-size:12.5px;color:var(--ink)"></div>
+          <div class="hint" id="hintwrap"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">pwn.seclab · 모든 익스플로잇은 의도적으로 취약하게 만든 가상 프로그램 대상의 교육용 시뮬레이션입니다.</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const hx=n=>"0x"+n.toString(16);
+
+// ---------- 레벨 정의 ----------
+// 각 레벨: 스택 구조(offset), 사용 가능한 심볼, 정답 검증 로직
+const LEVELS=[
+{
+  id:"L1", name:"ret2win", title:"Lv1 · ret2win (스택 오버플로우)",
+  goal:'<b>목표:</b> 호출된 적 없는 <code>win()</code>으로 흐름을 돌려 플래그를 출력하세요. buf는 64바이트, 저장된 rbp 8바이트 뒤가 리턴 주소입니다.',
+  src:
+`<span class="cm">// main에서 절대 부르지 않는 함수</span>
+<span class="kw">void</span> <span class="fn">win</span>() {
+    <span class="fn">printf</span>(<span class="str">"flag: OCY{ret2win}\\n"</span>);
+    <span class="fn">system</span>(<span class="str">"/bin/echo pwned"</span>);
+}
+<span class="kw">void</span> <span class="fn">vuln</span>() {
+    <span class="kw">char</span> buf[<span class="str">64</span>];
+    <span class="warn">gets</span>(buf);  <span class="cm">// 경계 검사 없음 → 오버플로우</span>
+}
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="fn">printf</span>(<span class="str">"win = %p\\n"</span>, win); <span class="cm">// 주소 공개</span>
+    <span class="fn">vuln</span>();
+}`,
+  checksec:[["Canary","off"],["NX","on"],["PIE","off"],["RELRO","Partial"]],
+  offset:72,            // buf64 + rbp8
+  hasCanary:false, canaryOffset:null,
+  symbols:[
+    {k:"win", label:"win() 주소", val:0x4011b6, tag:"코드"},
+    {k:"ret", label:"ret 가젯 (정렬용)", val:0x40101a, tag:"가젯"},
+  ],
+  concept:"리턴 주소는 함수가 끝날 때 CPU가 돌아갈 위치입니다. buf를 넘치게 채워 이 8바이트를 win() 주소로 덮으면, ret 명령이 win()으로 점프합니다.",
+  hints:[
+    "오프셋은 64(buf) + 8(저장된 rbp) = 72 입니다. 패딩을 정확히 72바이트 넣으세요.",
+    "win()은 내부에서 system()을 부릅니다. 스택이 16바이트 정렬이 아니면 movaps에서 크래시가 납니다. win 앞에 ret 가젯 1개를 끼워 정렬을 맞추세요.",
+    "정답 구성: [패딩 72] + [ret 가젯] + [win]",
+  ],
+  // 검증: 리턴주소 슬롯에 win, 그 전에 정렬 보정(ret) 필요
+  solve(words){ return solveRet2win(words,this); }
+},
+{
+  id:"L2", name:"canary bypass", title:"Lv2 · 스택 카나리 우회",
+  goal:'<b>목표:</b> 이번엔 스택 카나리가 있습니다. 카나리를 먼저 <b>유출</b>한 뒤, 그 값을 그대로 보존하면서 리턴 주소를 win()으로 덮으세요.',
+  src:
+`<span class="kw">void</span> <span class="fn">vuln</span>() {
+    <span class="kw">char</span> buf[<span class="str">64</span>];
+    <span class="fn">read</span>(0, buf, <span class="str">200</span>);     <span class="cm">// 오버플로우 가능</span>
+    <span class="fn">printf</span>(buf);           <span class="warn">// 포맷 스트링 → 카나리 유출</span>
+    <span class="fn">read</span>(0, buf, <span class="str">200</span>);     <span class="cm">// 2차 입력: 덮어쓰기</span>
+}`,
+  checksec:[["Canary","on"],["NX","on"],["PIE","off"],["RELRO","Partial"]],
+  offset:80,            // buf64 + canary8 + rbp8
+  hasCanary:true, canaryOffset:64,
+  symbols:[
+    {k:"win", label:"win() 주소", val:0x4011d4, tag:"코드"},
+    {k:"ret", label:"ret 가젯", val:0x40101a, tag:"가젯"},
+  ],
+  leak:{label:"① 포맷 스트링으로 카나리 유출", reveal(st){
+    st.leaked.canary = 0xa1b2c3d400 + Math.floor(Math.random()*0xff)*0x100 + 0x00; // ...00 끝
+    return "leaked canary = "+hx(st.leaked.canary);
+  }, sym:{k:"canary", label:"유출한 카나리", tag:"유출"}},
+  concept:"카나리는 buf와 리턴 주소 사이에 놓인 랜덤 8바이트입니다. 함수가 끝날 때 값이 바뀌었으면 '*** stack smashing detected ***'로 즉시 종료됩니다. 먼저 값을 읽어낸 뒤, 덮어쓸 때 같은 값을 그대로 넣어 통과시킵니다.",
+  hints:[
+    "카나리 슬롯 오프셋은 64입니다. 패딩 64 → 카나리 값 → rbp 8 → 리턴 주소 순입니다.",
+    "먼저 [카나리 유출] 버튼을 누르세요. 유출 전에는 올바른 값을 넣을 수 없습니다.",
+    "정답: [패딩 64] + [유출한 카나리] + [패딩 8 = 가짜 rbp] + [ret] + [win]",
+  ],
+  solve(words){ return solveCanary(words,this); }
+},
+{
+  id:"L3", name:"PIE/ASLR leak", title:"Lv3 · PIE 베이스 유출",
+  goal:'<b>목표:</b> PIE가 켜져 win() 주소가 매번 랜덤입니다. 유출된 코드 주소로 베이스를 계산해 win()의 실제 주소를 구하세요.',
+  src:
+`<span class="cm">// PIE: 로드 주소가 매 실행마다 랜덤화</span>
+<span class="kw">void</span> <span class="fn">vuln</span>() {
+    <span class="kw">char</span> buf[<span class="str">64</span>];
+    puts(<span class="str">"leak: "</span>); print_ret_addr(); <span class="cm">// 코드 주소 1개 유출</span>
+    <span class="fn">gets</span>(buf);
+}
+<span class="cm">// win()은 베이스로부터 항상 +0x11b6 위치</span>`,
+  checksec:[["Canary","off"],["NX","on"],["PIE","on"],["RELRO","Full"]],
+  offset:72,
+  hasCanary:false, canaryOffset:null,
+  winOffset:0x11b6,
+  symbols:[
+    {k:"ret", label:"ret 가젯 (베이스+0x101a)", val:null, tag:"가젯"},
+  ],
+  leak:{label:"① 코드 주소 유출 (puts)", reveal(st){
+    const base = 0x555555554000 + Math.floor(Math.random()*0x1000)*0x1000;
+    st.leaked.base = base;
+    st.leaked.leakedAddr = base + 0x1309;  // main 복귀 주소라고 가정
+    // 유출 주소로부터 베이스를 되계산하려면 0x1309를 빼야 함을 학습
+    return "leaked = "+hx(st.leaked.leakedAddr)+"  (이 주소는 base + 0x1309)";
+  }, sym:{k:"win_calc", label:"win = base + 0x11b6 (계산 입력)", tag:"계산", needInput:true}},
+  concept:"PIE에서는 바이너리가 통째로 랜덤 위치에 올라갑니다. 하지만 함수들 사이의 '상대 거리'는 고정입니다. 유출된 주소 한 개에서 알려진 오프셋(0x1309)을 빼면 베이스를 얻고, 거기에 win 오프셋(0x11b6)을 더하면 실제 win 주소가 나옵니다.",
+  hints:[
+    "① [코드 주소 유출]을 눌러 leaked 값을 확인하세요.",
+    "② base = leaked − 0x1309. win = base + 0x11b6. 계산 블록의 입력칸에 그 16진수를 넣으세요.",
+    "③ 구성: [패딩 72] + [win 계산값]. (이 레벨은 win 내부에 system이 없어 정렬 보정 불필요)",
+  ],
+  solve(words){ return solvePIE(words,this); }
+},
+{
+  id:"L4", name:"ROP chain", title:"Lv4 · ROP 체인으로 셸 띄우기",
+  goal:'<b>목표:</b> win() 함수가 없고 NX로 셸코드도 못 올립니다. 기존 코드 조각(가젯)을 이어붙여 <code>system("/bin/sh")</code>를 호출하세요.',
+  src:
+`<span class="cm">// win() 없음. NX 켜짐 → 스택 실행 불가</span>
+<span class="kw">void</span> <span class="fn">vuln</span>() {
+    <span class="kw">char</span> buf[<span class="str">64</span>];
+    <span class="fn">gets</span>(buf);
+}
+<span class="cm">// libc 내 system / "/bin/sh" 주소는 유출로 확보했다고 가정</span>`,
+  checksec:[["Canary","off"],["NX","on"],["PIE","off"],["RELRO","Partial"]],
+  offset:72,
+  hasCanary:false, canaryOffset:null,
+  isRop:true,
+  symbols:[
+    {k:"pop_rdi", label:"pop rdi ; ret", val:0x401293, tag:"가젯"},
+    {k:"ret", label:"ret (정렬용)", val:0x40101a, tag:"가젯"},
+    {k:"binsh", label:'"/bin/sh" 문자열 주소', val:0x404050, tag:"데이터"},
+    {k:"system", label:"system() 주소", val:0x401090, tag:"코드"},
+    {k:"pop_rsi", label:"pop rsi ; ret (함정)", val:0x4012a1, tag:"가젯"},
+  ],
+  concept:"ROP는 함수 인자를 레지스터에 세팅하는 작은 코드 조각(가젯)들을 리턴 주소 뒤에 줄줄이 쌓는 기법입니다. x86-64에서 첫 인자는 rdi입니다. 'pop rdi; ret' 가젯으로 rdi에 /bin/sh 주소를 넣고, 정렬 보정 후 system으로 점프합니다.",
+  hints:[
+    "첫 인자 레지스터는 rdi입니다. system(\"/bin/sh\")를 부르려면 rdi = /bin/sh 주소여야 합니다.",
+    "pop rdi; ret 가젯은 스택에서 다음 8바이트를 rdi로 꺼냅니다. 그 바로 뒤에 /bin/sh 주소를 놓으세요.",
+    "정답: [패딩 72] + [pop rdi] + [/bin/sh] + [ret(정렬)] + [system]",
+  ],
+  solve(words){ return solveRop(words,this); }
+},
+];
+
+// ---------- 상태 ----------
+let cur=0;
+const state=LEVELS.map(()=>({blocks:[],leaked:{},done:false}));
+
+// ---------- 검증 로직 ----------
+// payload를 8바이트 word 배열 + 태그로 환원
+function buildWords(lv,st){
+  // flatten blocks into byte count + typed slots
+  let bytes=0; const slots=[]; // slots after the buffer region, each {off, sym, val}
+  const raw=[];
+  for(const b of st.blocks){
+    if(b.type==="pad"){ bytes+=Math.max(0,b.n|0); for(let i=0;i<Math.max(0,b.n|0);i++) raw.push({pad:true}); }
+    else { // 8-byte value
+      raw.push({sym:b.symKey, val:resolveVal(lv,st,b)});
+      for(let i=0;i<8;i++) raw.push({cont:true});
+      bytes+=8;
+    }
+  }
+  return {bytes, raw};
+}
+function resolveVal(lv,st,b){
+  if(b.symKey==="canary") return st.leaked.canary;
+  if(b.symKey==="win_calc"){ return parseHexInput(b.input); }
+  const s=lv.symbols.find(x=>x.k===b.symKey);
+  if(!s) return null;
+  if(s.val==null && lv.id==="L3" && b.symKey==="ret") return (st.leaked.base||0)+0x101a;
+  return s.val;
+}
+function parseHexInput(t){ if(!t) return NaN; t=(""+t).trim(); return t.startsWith("0x")?parseInt(t,16):parseInt(t,16); }
+
+// word at a given byte offset: find the value block whose region starts exactly there
+function wordAt(lv,st,off){
+  let pos=0;
+  for(const b of st.blocks){
+    if(b.type==="pad"){ pos+=Math.max(0,b.n|0); }
+    else{ if(pos===off) return {sym:b.symKey, val:resolveVal(lv,st,b)}; pos+=8; }
+    if(pos>off && b.type==="pad") return {pad:true}; // offset lands inside padding
+  }
+  return null; // nothing reaches here
+}
+
+function totalLen(lv,st){ let n=0; for(const b of st.blocks){ n += b.type==="pad"?Math.max(0,b.n|0):8; } return n; }
+
+function solveRet2win(_,lv){
+  const st=state[cur];
+  const ret=wordAt(lv,st,lv.offset);        // 리턴 주소 슬롯(72)
+  const after=wordAt(lv,st,lv.offset+8);     // 그 다음 슬롯(80)
+  if(!ret) return crash("리턴 주소 슬롯("+lv.offset+")에 아무것도 닿지 않았습니다. 패딩이 부족합니다.");
+  if(ret.pad) return crash("오프셋 "+lv.offset+" 위치가 패딩에 묻혔습니다. 값 블록이 정확히 그 자리에 오도록 패딩을 "+lv.offset+"로 맞추세요.");
+  // 오프셋이 72가 아니면 ret 슬롯에 엉뚱한 값
+  const first=firstValueOffset(st);
+  if(first!==lv.offset && ret.sym!=="ret" && ret.sym!=="win")
+     return crash("리턴 주소 자리에 올바른 값이 없습니다. 패딩을 정확히 "+lv.offset+"바이트로.");
+  // 정렬 보정: ret 슬롯에 win이 바로 오면 movaps 크래시
+  if(ret.sym==="win"){
+    return crash("win()으로 점프는 했지만 <span class='bad'>system() 내부 movaps에서 크래시</span>. 스택이 16바이트 정렬이 아닙니다. win 앞에 ret 가젯 1개를 넣어 정렬을 맞추세요.","w");
+  }
+  if(ret.sym==="ret" && after && after.sym==="win"){
+    st.done=true;
+    return win("<span class='ok'>[+] ret 가젯으로 스택 정렬 → win()으로 점프</span>\n<span class='ok'>flag: OCY{ret2win}</span>\n<span class='inf'>pwned</span>\n\n레벨 클리어! 리턴 주소 하나만 바꿔도 흐름을 완전히 가로챌 수 있습니다.");
+  }
+  if(ret.sym==="ret" && (!after || after.sym!=="win"))
+     return crash("ret 가젯은 놓았지만 그 뒤에 win 주소가 없습니다. [ret] 다음에 [win]을 두세요.");
+  return crash("리턴 주소가 엉뚱한 곳을 가리킵니다.");
+}
+
+function solveCanary(_,lv){
+  const st=state[cur];
+  if(!st.leaked.canary) return crash("아직 카나리를 유출하지 않았습니다. 먼저 ① 유출 버튼을 누르세요.");
+  const can=wordAt(lv,st,lv.canaryOffset);   // 64
+  const ret=wordAt(lv,st,lv.offset);          // 80
+  const after=wordAt(lv,st,lv.offset+8);
+  if(!can||can.pad||can.sym==null)
+     return crash("카나리 슬롯(오프셋 64)에 값이 없습니다. 패딩 64 뒤에 카나리 값을 두세요.");
+  if(can.val!==st.leaked.canary)
+     return crash("<span class='bad'>*** stack smashing detected ***</span>\n카나리 값이 달라 종료됐습니다. 유출한 값 "+hx(st.leaked.canary)+" 을 그대로 넣어야 합니다.","w");
+  if(!ret||ret.pad) return crash("카나리는 통과했지만 리턴 주소(오프셋 80)에 값이 없습니다. 카나리 뒤 rbp 8바이트를 채운 뒤 리턴 주소를 덮으세요.");
+  if(ret.sym==="win") return crash("win()은 갔지만 정렬 문제로 movaps 크래시. win 앞에 ret 가젯을 넣으세요.","w");
+  if(ret.sym==="ret" && after && after.sym==="win"){ st.done=true;
+    return win("<span class='ok'>[+] 카나리 보존 성공 → 리턴 주소 덮기 → win()</span>\n<span class='ok'>flag: OCY{canary_leaked}</span>\n\n레벨 클리어! 카나리는 '값을 바꾸지 않고 통과'시키는 것이 핵심입니다."); }
+  return crash("리턴 주소 구성이 올바르지 않습니다. 힌트를 참고하세요.");
+}
+
+function solvePIE(_,lv){
+  const st=state[cur];
+  if(!st.leaked.base) return crash("아직 코드 주소를 유출하지 않았습니다. 먼저 ① 유출 버튼을 누르세요.");
+  const ret=wordAt(lv,st,lv.offset);
+  if(!ret||ret.pad) return crash("리턴 주소 슬롯(72)에 값이 없습니다. 패딩 72 뒤에 win 계산값을 두세요.");
+  if(ret.sym!=="win_calc") return crash("리턴 주소에 win 계산값 블록을 두세요.");
+  const want=st.leaked.base+lv.winOffset;
+  if(isNaN(ret.val)) return crash("win 계산값 입력이 비었거나 16진수가 아닙니다. 예: "+hx(want));
+  if(ret.val!==want)
+     return crash("주소가 틀렸습니다. base = leaked("+hx(st.leaked.leakedAddr)+") − 0x1309 = "+hx(st.leaked.base)+", win = base + 0x11b6 = <span class='w'>"+hx(want)+"</span>. 이 값을 넣으세요.","w");
+  st.done=true;
+  return win("<span class='ok'>[+] 베이스 계산 정확 → win() @ "+hx(want)+"</span>\n<span class='ok'>flag: OCY{pie_defeated}</span>\n\n레벨 클리어! ASLR/PIE는 '주소 유출 → 베이스 계산'으로 무력화합니다.");
+}
+
+function solveRop(_,lv){
+  const st=state[cur];
+  // 리턴 주소(72)부터 체인을 읽는다
+  const o=lv.offset;
+  const w0=wordAt(lv,st,o), w1=wordAt(lv,st,o+8), w2=wordAt(lv,st,o+16), w3=wordAt(lv,st,o+24);
+  if(!w0||w0.pad) return crash("리턴 주소 슬롯(72)에 가젯이 없습니다. 패딩 72 뒤부터 체인을 쌓으세요.");
+  if(w0.sym!=="pop_rdi")
+     return crash("체인 첫 칸은 'pop rdi; ret' 가젯이어야 합니다. system의 첫 인자는 rdi에 들어갑니다.");
+  if(!w1||w1.sym!=="binsh")
+     return crash("pop rdi 바로 뒤에는 rdi로 꺼낼 값, 즉 \"/bin/sh\" 주소가 와야 합니다.");
+  // 정렬: pop_rdi(1 pop) + ret 정렬 후 system
+  if(w2 && w2.sym==="system")
+     return crash("system 직전에 정렬 보정이 없습니다. movaps 정렬을 위해 [ret] 가젯을 하나 끼운 뒤 system을 두세요.","w");
+  if(w2 && w2.sym==="ret" && w3 && w3.sym==="system"){ st.done=true;
+     return win("<span class='ok'>[+] rdi = &\"/bin/sh\" 세팅 → 정렬 → system()</span>\n<span class='ok'>$ /bin/sh</span>\n<span class='inf'>sh-5.2# whoami → pwned</span>\n\n레벨 클리어! 가젯을 이어 붙여 원하는 함수를 호출하는 것이 ROP입니다."); }
+  if(w2 && w2.sym==="binsh") return crash("rdi로 /bin/sh를 두 번 넣었습니다. pop rdi 뒤 /bin/sh는 한 번이면 됩니다.");
+  return crash("체인 순서가 올바르지 않습니다. [pop rdi] → [/bin/sh] → [ret] → [system] 순서로.");
+}
+
+function firstValueOffset(st){ let pos=0; for(const b of st.blocks){ if(b.type==="pad") pos+=Math.max(0,b.n|0); else return pos; } return -1; }
+
+function crash(msg,cls){ return {ok:false, html:"<span class='bad'>[✗] SIGSEGV / 실패</span>\n"+(cls==="w"?"":"")+msg}; }
+function win(msg){ return {ok:true, html:msg}; }
+
+// ---------- 렌더 ----------
+function renderTabs(){
+  const t=$("#tabs"); t.innerHTML="";
+  LEVELS.forEach((lv,i)=>{
+    const d=document.createElement("div");
+    d.className="tab"+(i===cur?" active":"")+(state[i].done?" done":"");
+    d.innerHTML='<span class="lk">'+(state[i].done?"✓":"○")+'</span>'+lv.title;
+    d.onclick=()=>{cur=i;renderAll();};
+    t.appendChild(d);
+  });
+}
+function renderLevel(){
+  const lv=LEVELS[cur];
+  $("#goal").innerHTML=lv.goal;
+  $("#src").innerHTML=lv.src;
+  $("#checksec").innerHTML=lv.checksec.map(([k,v])=>{
+    const off=(v==="off"); const cls=off?"off":(v==="on"?"on":"");
+    return '<span class="'+cls+'">'+k+': '+v+'</span>';
+  }).join("");
+  $("#concept").textContent=lv.concept;
+  $("#hintwrap").innerHTML=lv.hints.map((h,i)=>
+    '<details class="hint"><summary>힌트 '+(i+1)+'</summary><p>'+h+'</p></details>').join("");
+  // leak button
+  const lw=$("#leakwrap"); lw.innerHTML="";
+  if(lv.leak){
+    const st=state[cur];
+    const done = (lv.id==="L2"&&st.leaked.canary)||((lv.id==="L3")&&st.leaked.base);
+    const b=document.createElement("button");
+    b.className="btn"+(done?"":" go"); b.style.marginBottom="10px";
+    b.textContent=(done?"✓ ":"")+lv.leak.label;
+    b.onclick=()=>{ const line=lv.leak.reveal(st); addSymDynamic(lv,st);
+      term("<span class='inf'>[leak] "+line+"</span>\n<span class='d'>유출 완료. 이제 이 값을 페이로드에 사용할 수 있습니다.</span>");
+      renderLevel(); renderBlocks(); };
+    lw.appendChild(b);
+  }
+  renderAddbar(); renderBlocks(); renderStack();
+  $("#poff").textContent=lv.hasCanary?("카나리 "+lv.canaryOffset+" / ret "+lv.offset):lv.offset;
+}
+function addSymDynamic(lv,st){
+  if(lv.leak && lv.leak.sym && !lv.symbols.find(s=>s.k===lv.leak.sym.k)){
+    lv.symbols.push({...lv.leak.sym, val:null, dynamic:true});
+  }
+}
+function renderAddbar(){
+  const lv=LEVELS[cur], bar=$("#addbar"); bar.innerHTML="";
+  const pad=document.createElement("button"); pad.className="btn"; pad.textContent="+ 패딩";
+  pad.onclick=()=>{ state[cur].blocks.push({type:"pad",n:8}); renderBlocks(); renderStack(); };
+  bar.appendChild(pad);
+  // symbol dropdown
+  const sel=document.createElement("select");
+  sel.innerHTML='<option value="">+ 값/가젯 추가…</option>'+
+    lv.symbols.map(s=>{
+      const avail = !(s.dynamic && !(state[cur].leaked.canary||state[cur].leaked.base));
+      return '<option value="'+s.k+'"'+(avail?"":" disabled")+'>['+s.tag+'] '+s.label+'</option>';
+    }).join("");
+  sel.onchange=()=>{ if(!sel.value) return;
+    const s=lv.symbols.find(x=>x.k===sel.value);
+    state[cur].blocks.push({type:"val",symKey:sel.value,input: s&&s.needInput?"":null});
+    sel.value=""; renderBlocks(); renderStack(); };
+  bar.appendChild(sel);
+}
+function renderBlocks(){
+  const lv=LEVELS[cur], st=state[cur], box=$("#blocks"); box.innerHTML="";
+  st.blocks.forEach((b,i)=>{
+    const d=document.createElement("div");
+    if(b.type==="pad"){
+      d.className="blk pad";
+      d.innerHTML='<span class="tag">패딩</span><span class="lbl">0x41("A") 반복</span>'+
+        '<input type="number" min="0" value="'+b.n+'"> 바이트'+
+        '<span class="x">✕</span>';
+      d.querySelector("input").onchange=e=>{ b.n=parseInt(e.target.value)||0; renderBlocks(); renderStack(); };
+    } else {
+      const s=lv.symbols.find(x=>x.k===b.symKey)||{label:b.symKey,tag:"?"};
+      d.className="blk "+(s.tag==="유출"||s.tag==="계산"?"val":"sym");
+      let mid='<span class="lbl">'+s.label+(s.val!=null?' <span style="color:var(--mut)">= '+hx(s.val)+'</span>':'')+'</span>';
+      if(s.needInput){ mid='<span class="lbl">'+s.label+'</span><input type="text" placeholder="0x..." value="'+(b.input||"")+'" style="width:140px">'; }
+      d.className+=" ";
+      d.innerHTML='<span class="tag">8바이트</span>'+mid+'<span class="x">✕</span>';
+      if(s.needInput){ d.querySelector("input").oninput=e=>{ b.input=e.target.value; }; }
+    }
+    d.querySelector(".x").onclick=()=>{ st.blocks.splice(i,1); renderBlocks(); renderStack(); };
+    box.appendChild(d);
+  });
+  $("#plen").textContent=totalLen(lv,st);
+  renderHex();
+}
+function renderHex(){
+  const lv=LEVELS[cur], st=state[cur]; let out=[];
+  for(const b of st.blocks){
+    if(b.type==="pad") out.push("41".repeat(Math.min(b.n,16))+(b.n>16?"…("+b.n+")":""));
+    else{ const v=resolveVal(lv,st,b); out.push("["+(isNaN(v)||v==null?"????":hx(v))+"]"); }
+  }
+  $("#hex").textContent=out.length?out.join(" "):"(비어 있음)";
+}
+function renderStack(){
+  const lv=LEVELS[cur], st=state[cur], box=$("#stack"); box.innerHTML="";
+  // 이상적 스택 슬롯: buf(여러칸 축약), [canary], rbp, ret, +체인
+  const base=lv.hasCanary?0x7fffffffe200:0x7fffffffe300;
+  const rows=[];
+  // 버퍼 영역 요약
+  rows.push({cls:"buf", nm:"char buf[64]", off:0, kind:"bufregion"});
+  if(lv.hasCanary) rows.push({cls:"canary", nm:"stack canary", off:lv.canaryOffset, kind:"canary"});
+  rows.push({cls:"rbp", nm:"saved rbp", off:lv.offset-8, kind:"rbp"});
+  rows.push({cls:"ret", nm:"return address", off:lv.offset, kind:"ret"});
+  if(lv.isRop){ rows.push({cls:"ret", nm:"chain +8", off:lv.offset+8});
+    rows.push({cls:"ret", nm:"chain +16", off:lv.offset+16});
+    rows.push({cls:"ret", nm:"chain +24", off:lv.offset+24}); }
+  rows.forEach(r=>{
+    const slot=document.createElement("div"); slot.className="slot "+r.cls;
+    let val="", vcls="fill-A";
+    if(r.kind==="bufregion"){
+      const filled=Math.min(totalLen(lv,st),64);
+      val=filled>=64?"AAAA… (가득)":(filled>0?"A×"+filled:"(비어 있음)");
+      vcls=filled>=64?"fill-A":"fill-A";
+    } else {
+      const w=wordAt(lv,st,r.off);
+      if(!w) { val="— 미도달 —"; vcls="fill-A"; }
+      else if(w.pad){ val="AAAAAAAA (패딩)"; vcls="fill-A"; }
+      else {
+        const s=lv.symbols.find(x=>x.k===w.sym);
+        const nm=s?s.label.split(" ")[0]:w.sym;
+        val=(isNaN(w.val)||w.val==null?"????":hx(w.val))+" ← "+(w.sym==="canary"?"카나리":nm);
+        vcls="fill-val";
+        // 간단 정오 표시
+        if(r.kind==="canary") vcls = (w.val===st.leaked.canary)?"fill-ok":"fill-bad";
+      }
+    }
+    slot.innerHTML='<span><span class="addr">'+hx(base+r.off)+'</span> <span class="nm">'+r.nm+'</span></span>'+
+                   '<span class="v '+vcls+'">'+val+'</span>';
+    box.appendChild(slot);
+  });
+}
+function term(html){ $("#term").innerHTML=html; }
+function flashStack(){ $("#stack").classList.remove("flash"); void $("#stack").offsetWidth; $("#stack").classList.add("flash"); }
+
+// ---------- 실행 ----------
+$("#run").onclick=()=>{
+  const lv=LEVELS[cur];
+  const res=lv.solve.call(lv);
+  term(res.html);
+  flashStack();
+  renderTabs();
+};
+$("#reset").onclick=()=>{ state[cur].blocks=[]; state[cur].leaked={}; state[cur].done=false;
+  // 동적 심볼 제거
+  LEVELS[cur].symbols=LEVELS[cur].symbols.filter(s=>!s.dynamic);
+  term("<span class='d'>초기화했습니다.</span>"); renderLevel(); renderTabs(); };
+
+function renderAll(){ renderTabs(); renderLevel(); term("<span class='d'>페이로드를 조립하고 [익스플로잇 실행]을 누르세요.</span>"); }
+renderAll();
+</script>
+</body>
+</html>
