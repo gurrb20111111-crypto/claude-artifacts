@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>re.lab 문제 생성기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분한 실습실. 문제지 한 장을 받아 바로 푸는 느낌.
+   IDEA: 디스어셈블러 옆에 펼친 채점용 문제지.
+   PICTURE: 생성된 문제지 자체(코드 발췌 + 답칸)가 첫 화면의 그림.
+   COLOUR/TYPE: 흰 종이/먹색 밤, 울트라마린 강조, 정답 녹색·오답 적색. IBM Plex Sans KR + JetBrains Mono(코드만).
+   LAYOUT: 위 생성 바, 아래 2단(왼쪽 코드 발췌, 오른쪽 과제·채점). 860px 아래 1단. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#111317);--ink:light-dark(#15171c,#e7e9ee);--dim:light-dark(#5b6170,#9aa1b0);
+  --line:light-dark(#dfe2e8,#2a2e37);--paper:light-dark(#f6f7f9,#181b21);--code:light-dark(#0f1220,#0b0d12);
+  --acc:light-dark(#1d2bd8,#7d89ff);--ok:light-dark(#0f7a3a,#4ade80);--bad:light-dark(#c42b1c,#f87171);--warn:light-dark(#9a6200,#fbbf24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 64px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h1 b{color:var(--acc)}
+.sub{color:var(--dim);margin:0 0 20px;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:600;box-shadow:inset 0 0 0 1px var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select,input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.seed{font-family:"JetBrains Mono",monospace;width:11.5em}
+.sp{flex:1}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin:22px 0 8px;color:var(--dim);font-size:14px}
+.meta b{color:var(--ink);font-weight:600}
+h2{font-size:26px;line-height:1.15;margin:0 0 6px}
+.goal{max-width:75ch;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.panel h3{margin:0;padding:10px 14px;font-size:14px;font-weight:600;color:var(--dim);border-bottom:1px solid var(--line);background:var(--paper);display:flex;justify-content:space-between;align-items:center;gap:8px}
+pre{margin:0;padding:14px 16px;background:var(--code);color:#d8dcef;font:13.5px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+pre .c{color:#7f88a8}pre .k{color:#c4a7ff}pre .n{color:#ffd479}pre .h{background:#2a3570;border-radius:3px}
+.copy{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--dim);border-radius:8px;padding:4px 10px;cursor:pointer}
+.task{padding:16px;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.task p{margin:0 0 10px}
+.qn{display:inline-block;min-width:1.8em;font-weight:700;color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row input{width:12em;font-family:"JetBrains Mono",monospace}
+.res{font-size:14px;margin-top:8px;min-height:1.4em}
+.res.ok{color:var(--ok)}.res.bad{color:var(--bad)}
+.score{display:flex;align-items:baseline;gap:10px;padding:14px 16px;background:var(--paper);border-top:1px solid var(--line)}
+.score b{font-size:32px;line-height:1}
+details{border:1px solid var(--line);border-radius:12px;margin-top:12px;background:var(--bg)}
+summary{cursor:pointer;padding:12px 14px;min-height:44px;font-weight:600}
+details>div{padding:0 16px 14px}
+details.sol summary{color:var(--warn)}
+.hist{margin-top:28px}
+.hist table{width:100%;border-collapse:collapse;font-size:14px}
+.hist th,.hist td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+.hist td.n{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--dim);margin-top:24px}
+code{font-family:"JetBrains Mono",monospace;font-size:.92em;overflow-wrap:anywhere}
+@media(max-width:600px){.bar{padding:10px}.sp{display:none}.seed{width:100%}}
+@media(prefers-reduced-motion:no-preference){.flash{animation:f .6s}@keyframes f{from{background:light-dark(#e8ebff,#1f2547)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><b>re</b>.lab 리버싱 기초 문제 생성기</h1>
+  <p class="sub">유형을 고르면 숫자가 매번 다른 15분짜리 문제가 바로 만들어지고, 답을 넣으면 그 자리에서 채점합니다. 같은 문제 코드를 넣으면 같은 문제가 다시 나오니 학생들에게 같은 문제를 낼 때도 쓸 수 있습니다.</p>
+
+  <div class="bar" role="group" aria-label="문제 생성">
+    <div class="chips" id="types"></div>
+    <select id="lvl" aria-label="난이도"><option value="1">입문</option><option value="2">보통</option></select>
+    <span class="sp"></span>
+    <button class="btn pri" id="gen">새 문제</button>
+    <button class="btn" id="week">이번 주 문제</button>
+    <input class="seed" id="code" aria-label="문제 코드" placeholder="문제 코드">
+    <button class="btn" id="load">불러오기</button>
+  </div>
+
+  <div id="card"></div>
+
+  <div class="hist">
+    <h3 style="font-size:18px;margin:0 0 8px">최근 푼 문제</h3>
+    <table><thead><tr><th>문제 코드</th><th>유형</th><th style="text-align:right">점수</th><th>시각</th></tr></thead><tbody id="hist"></tbody></table>
+  </div>
+  <p class="note">주소·오프셋은 교육용으로 생성한 값입니다. 실제 빌드에서는 컴파일러, 최적화, 보호기법에 따라 달라지니 직접 빌드해 볼 때는 자기 바이너리의 관찰값을 기준으로 삼으세요.</p>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hx=n=>"0x"+(n>>>0).toString(16);
+const hx64=n=>"0x"+n.toString(16);
+
+// ---------- 시드 RNG ----------
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const mk=r=>({int:(a,b)=>a+Math.floor(r()*(b-a+1)),pick:arr=>arr[Math.floor(r()*arr.length)],bool:()=>r()<.5});
+
+// ---------- 답 판정 ----------
+const REG={rdi:"di",edi:"di",rsi:"si",esi:"si",rdx:"dx",edx:"dx",rcx:"cx",ecx:"cx",r8:"r8",r8d:"r8",r9:"r9",r9d:"r9",rax:"ax",eax:"ax"};
+function parseNum(t){t=String(t).trim().toLowerCase().replace(/_/g,"");if(!t)return NaN;
+  const neg=t.startsWith("-");if(neg)t=t.slice(1);
+  let v=t.startsWith("0x")?parseInt(t.slice(2),16):/^[0-9]+$/.test(t)?parseInt(t,10):NaN;return neg?-v:v}
+function check(task,val){
+  if(task.kind==="num")return parseNum(val)===task.ans;
+  if(task.kind==="reg"){const k=String(val).trim().toLowerCase();return REG[k]!==undefined&&REG[k]===REG[task.ans]}
+  return val===task.ans;
+}
+
+// ---------- 유형별 생성기 ----------
+const GEN={
+ELF:{name:"ELF 헤더",make(R,L){
+  const pie=L===2?R.bool():R.bool();
+  const entry=pie?0x1000+R.int(4,16)*0x10:0x401000+R.int(4,16)*0x10;
+  const shnum=R.int(29,37), phnum=pie?13:R.int(10,12);
+  const etype=pie?3:2;
+  const le=[];let e=entry;for(let i=0;i<8;i++){le.push(e%256);e=Math.floor(e/256)}
+  const b=x=>x.toString(16).padStart(2,"0");
+  const row0="7f 45 4c 46 02 01 01 00  00 00 00 00 00 00 00 00";
+  const row1=[etype,0,0x3e,0,1,0,0,0].map(b).join(" ")+"  "+le.map(b).join(" ");
+  const name="week_elf";
+  return{title:"ELF 헤더를 바이트로 읽기",
+   goal:"readelf가 정리해 주는 값을 날것의 헤더 바이트에서 직접 찾아냅니다. 리틀 엔디언 해석과 실행 파일 종류(EXEC/DYN) 구분이 목표입니다.",
+   pre:"16진수, 리틀 엔디언, ELF 헤더 구조",time:"복습 2분 · 바이트 해석 8분 · 확인 5분",
+   left:[["예제 코드와 빌드",`<span class="c">// ${name}.c</span>\n<span class="k">#include</span> &lt;stdio.h&gt;\n<span class="k">int</span> main(<span class="k">void</span>) {\n    puts(<span class="n">"hello, ELF"</span>);\n    <span class="k">return</span> <span class="n">0</span>;\n}\n\n<span class="c">$ gcc -O0 ${pie?"-fpie -pie":"-fno-pie -no-pie"} ${name}.c -o ${name}</span>`],
+     ["xxd -l 32 "+name+" (헤더 앞 32바이트, 정리본)",`<span class="c">offset    바이트</span>\n00000000  ${row0}\n00000010  <span class="h">${row1.slice(0,5)}</span>${row1.slice(5,25)}<span class="h">${row1.slice(25)}</span>`],
+     ["readelf -h "+name+" (일부 가림)",`  Magic:   7f 45 4c 46 02 01 01 00 ...\n  Class:                             ELF64\n  Type:                              <span class="n">??</span>\n  Machine:                           <span class="n">??</span>\n  Entry point address:               <span class="n">??</span>\n  Number of program headers:         ${phnum}\n  Number of section headers:         ${shnum}`]],
+   tasks:[
+    {q:"오프셋 0x10의 2바이트(e_type)를 보고 이 파일의 종류를 고르세요.",kind:"choice",opts:["EXEC (위치 고정 실행 파일)","DYN (PIE 실행 파일/공유 객체)","REL (오브젝트 파일)"],ans:pie?"DYN (PIE 실행 파일/공유 객체)":"EXEC (위치 고정 실행 파일)"},
+    {q:"오프셋 0x12의 2바이트(e_machine) 값 0x3e가 뜻하는 아키텍처는?",kind:"choice",opts:["x86-64 (AMD64)","AArch64","i386"],ans:"x86-64 (AMD64)"},
+    {q:"오프셋 0x18부터 8바이트(e_entry)를 리틀 엔디언으로 읽은 엔트리 포인트 주소는? (0x로 시작)",kind:"num",ans:entry}],
+   hints:["ELF64 헤더는 e_ident 16바이트 다음에 e_type(2), e_machine(2), e_version(4), e_entry(8) 순서로 이어집니다.",
+     "e_type 값 2는 ET_EXEC, 3은 ET_DYN입니다. 2바이트도 리틀 엔디언이라 앞 바이트가 하위 바이트입니다.",
+     "e_entry 8바이트를 뒤에서부터 읽어 이어 붙이세요. 앞쪽의 00들은 상위 바이트입니다."],
+   sol:`e_type = <code>${b(etype)} 00</code> → ${etype} → ${pie?"ET_DYN. -pie로 빌드해 PIE 실행 파일입니다. gcc 기본값도 대부분 PIE입니다.":"ET_EXEC. -no-pie로 빌드해 로드 주소가 고정입니다."}<br>e_machine = <code>3e 00</code> → 0x3e = EM_X86_64.<br>e_entry 바이트 <code>${le.map(b).join(" ")}</code>를 거꾸로 읽으면 <code>${hx64(entry)}</code>입니다. ${pie?"PIE는 베이스에 더해질 상대 주소라 값이 작습니다.":"비PIE는 0x400000 근처 고정 주소입니다."}`,
+   form:["e_type 값과 파일 종류","e_machine 해석","엔트리 포인트와 읽은 방법"]};
+}},
+CALL:{name:"호출 규약",make(R,L){
+  const n=L===2?6:4, regs32=["edi","esi","edx","ecx","r8d","r9d"], args=Array.from({length:n},()=>R.int(1,250));
+  const names="abcdef".slice(0,n).split("");
+  const fn=R.pick(["mix","calc","blend","score"]);
+  const ai=R.int(1,n), bj=R.int(0,n-1);
+  const asm=[];for(let i=n-1;i>=0;i--)asm.push(`  mov    ${regs32[i].padEnd(4)}, ${hx(args[i])}`);
+  const tasks=[
+    {q:`${fn}()의 ${ai}번째 인자(${names[ai-1]})가 들어가는 레지스터는?`,kind:"reg",ans:regs32[ai-1]},
+    {q:`call 직전 ${regs32[bj]}에 들어 있는 값을 10진수로 쓰세요.`,kind:"num",ans:args[bj]},
+    L===2?{q:"같은 함수에 7번째 정수 인자가 있다면 어디로 전달될까요?",kind:"choice",opts:["r10","스택 (call 직전 rsp가 가리키는 곳)","rax"],ans:"스택 (call 직전 rsp가 가리키는 곳)"}
+         :{q:`${fn}()의 반환값을 main이 받아 오는 레지스터는?`,kind:"reg",ans:"eax"}];
+  return{title:"호출 규약: 인자는 어느 레지스터로 가나",
+   goal:`System V AMD64 호출 규약에서 정수 인자 ${n}개가 어떤 레지스터에 실리는지 어셈블리로 확인합니다.`,
+   pre:"x86-64 레지스터 이름(32/64비트), call/ret",time:"복습 2분 · 발췌 해석 8분 · 확인 5분",
+   left:[["예제 코드와 빌드",`<span class="k">#include</span> &lt;stdio.h&gt;\n<span class="k">int</span> ${fn}(${names.map(x=>"int "+x).join(", ")});\n\n<span class="k">int</span> main(<span class="k">void</span>) {\n    <span class="k">int</span> r = ${fn}(${args.map(a=>'<span class="n">'+a+'</span>').join(", ")});\n    printf(<span class="n">"%d\\n"</span>, r);\n    <span class="k">return</span> <span class="n">0</span>;\n}\n\n<span class="c">$ gcc -O0 -fno-pie -no-pie call.c ${fn}.c -o call\n$ objdump -d -M intel --disassemble=main call</span>`],
+     ["main 발췌 (call 직전)",asm.join("\n")+`\n  call   ${fn}\n  mov    DWORD PTR [rbp-0x4], eax`]],
+   tasks,
+   hints:["정수·포인터 인자는 순서대로 rdi, rsi, rdx, rcx, r8, r9에 들어갑니다. int면 아래 32비트 이름(edi, esi…)이 보입니다.",
+     "gcc -O0은 보통 마지막 인자부터 거꾸로 채웁니다. 발췌의 줄 순서가 인자 순서가 아닙니다.",
+     "16진수 값은 10진수로 바꿔 소스의 인자와 맞춰 보세요. 반환값은 항상 rax(eax)입니다."],
+   sol:`인자 매핑: ${names.map((x,i)=>`${x}=${args[i]} → <code>${regs32[i]}</code>`).join(", ")}.<br>${ai}번째 인자 → <code>${regs32[ai-1]}</code>(64비트 이름 ${regs32[ai-1].replace(/^e/,"r").replace(/d$/,"")}도 정답). ${regs32[bj]} = ${hx(args[bj])} = ${args[bj]}.<br>${L===2?"레지스터 6개를 다 쓰면 7번째부터는 스택에 오른쪽부터 push(또는 mov)되어 call 직전 [rsp]에 놓입니다.":"반환값은 eax에 담겨 돌아오고, 발췌 마지막 줄처럼 지역 변수 r에 저장됩니다."}`,
+   form:["인자 레지스터","레지스터 값과 변환 과정","반환값 또는 7번째 인자 위치"]};
+}},
+TRACE:{name:"어셈블리 추적",make(R,L){
+  const x=R.int(2,40), k=L===2?5:3, OPS=["add","sub","shl","imul","xor","and"];
+  const ops=[];let prev="";
+  for(let i=0;i<k;i++){let o;do o=R.pick(OPS);while(o===prev);prev=o;
+    const v=o==="shl"?R.int(1,3):o==="imul"?R.int(2,5):o==="and"?R.pick([0xff,0x7f,0x3f,0xf0]):o==="xor"?R.int(1,63):R.int(1,90);ops.push([o,v])}
+  const run=v=>{let a=v|0;const steps=[];for(const[o,c]of ops){a=o==="add"?a+c|0:o==="sub"?a-c|0:o==="shl"?a<<c:o==="imul"?Math.imul(a,c):o==="xor"?a^c:a&c;steps.push(a)}return steps};
+  const s=run(x), s2=run(x+1);
+  const cop={add:"+",sub:"-",shl:"<<",imul:"*",xor:"^",and:"&"};
+  let expr="x";for(const[o,c]of ops)expr=`(${expr} ${cop[o]} ${o==="and"||o==="xor"?hx(c):c})`;
+  return{title:"함수가 무엇을 계산하는지 추적하기",
+   goal:"소스 없이 어셈블리만 보고 eax가 어떻게 변하는지 한 줄씩 따라가 반환값을 구합니다.",
+   pre:"mov, add, sub, shl, imul, xor, and, eax와 edi",time:"복습 2분 · 추적 9분 · 검증 4분",
+   left:[["main (소스)",`<span class="k">int</span> mystery(<span class="k">int</span> x);   <span class="c">// 소스 비공개</span>\n\n<span class="k">int</span> main(<span class="k">void</span>) {\n    printf(<span class="n">"%d\\n"</span>, mystery(<span class="n">${x}</span>));\n    <span class="k">return</span> <span class="n">0</span>;\n}`],
+     ["mystery 디스어셈블 (-O1)",`mystery:\n  mov    eax, edi\n`+ops.map(([o,c])=>`  ${o.padEnd(6)} eax, ${o==="shl"?c:hx(c)}`).join("\n")+`\n  ret`]],
+   tasks:[
+    {q:`mystery(${x})에서 첫 번째 연산(${ops[0][0]}) 직후 eax 값은? (10진수)`,kind:"num",ans:s[0]},
+    {q:`프로그램이 출력하는 값은? (10진수)`,kind:"num",ans:s[s.length-1]},
+    {q:`main의 인자를 ${x+1}로 바꾸면 출력은?`,kind:"num",ans:s2[s2.length-1]}],
+   hints:["첫 인자 x는 edi로 들어오고, mov eax, edi로 eax에 복사됩니다. 반환값은 마지막 eax입니다.",
+     "shl eax, n은 2ⁿ을 곱하는 것과 같습니다. and·xor는 2진수로 바꿔 비트별로 계산하세요.",
+     "각 줄 뒤의 eax를 표로 적어 두면 x+1일 때도 같은 표를 다시 쓰면 됩니다."],
+   sol:`C로 쓰면 <code>return ${esc(expr)};</code><br>x=${x}일 때 eax 변화: ${x} → ${s.join(" → ")}.<br>x=${x+1}일 때: ${x+1} → ${s2.join(" → ")}.`,
+   form:["첫 연산 후 eax","줄별 eax 표와 최종 출력","x+1일 때 결과"]};
+}},
+STACK:{name:"스택 프레임",make(R,L){
+  const N=R.pick(L===2?[10,12,20,24,40]:[8,16,24,32]);
+  const idOff=8, cntOff=12, nameStart=Math.ceil((cntOff+N)/16)*16+(L===2?R.pick([0,16]):0);
+  const gap=nameStart-N-cntOff, frame=Math.ceil(nameStart/16)*16;
+  return{title:"스택 프레임 안에서 지역 변수 위치 찾기",
+   goal:"rbp 기준 오프셋으로 지역 변수가 놓인 자리를 그리고, 변수 사이의 빈 공간과 복귀 주소의 위치를 설명합니다.",
+   pre:"push rbp / mov rbp,rsp, 지역 변수, 메모리 정렬",time:"복습 2분 · 프레임 그리기 9분 · 확인 4분",
+   left:[["예제 코드와 빌드",`<span class="k">#include</span> &lt;string.h&gt;\n<span class="k">void</span> record(<span class="k">void</span>) {\n    <span class="k">long</span> id = <span class="n">7</span>;\n    <span class="k">int</span> count = <span class="n">0</span>;\n    <span class="k">char</span> name[<span class="n">${N}</span>];\n    memset(name, <span class="n">0</span>, <span class="k">sizeof</span> name);\n}\n\n<span class="c">$ gcc -O0 -fno-stack-protector frame.c -o frame</span>`],
+     ["record 발췌",`  push   rbp\n  mov    rbp, rsp\n  sub    rsp, ${hx(frame)}\n  mov    QWORD PTR [rbp-${hx(idOff)}], 0x7\n  mov    DWORD PTR [rbp-${hx(cntOff)}], 0x0\n  lea    rax, [rbp-${hx(nameStart)}]\n  mov    edx, ${hx(N)}\n  mov    esi, 0x0\n  mov    rdi, rax\n  call   memset\n  leave\n  ret`]],
+   tasks:[
+    {q:"name 배열의 시작 위치는 rbp에서 몇 바이트 아래인가요? (예: 0x20)",kind:"num",ans:nameStart},
+    {q:`name의 마지막 바이트 다음 칸부터 count 시작 직전까지, 비어 있는 바이트 수는? (10진수)`,kind:"num",ans:gap},
+    {q:"이 함수의 복귀 주소(return address)는 어디에 저장돼 있나요?",kind:"choice",opts:["[rbp+0x8]","[rbp]","[rbp-0x8]"],ans:"[rbp+0x8]"}],
+   hints:["lea rax,[rbp-…]가 memset의 첫 인자(rdi)로 가니 그 주소가 name의 시작입니다.",
+     `name은 [rbp-${hx(nameStart)}]부터 ${N}바이트, count는 [rbp-${hx(cntOff)}]부터 4바이트입니다. 주소가 커지는 방향으로 그려 보세요.`,
+     "call이 복귀 주소를 push하고, 함수 첫 줄 push rbp가 그 아래에 옛 rbp를 놓습니다. 그 뒤 rbp = rsp가 됩니다."],
+   sol:`프레임(주소 증가 방향 ↑):<br><code>[rbp+0x8]</code> 복귀 주소 · <code>[rbp]</code> 저장된 rbp · <code>[rbp-0x8]</code> id(8) · <code>[rbp-0xc]</code> count(4) · <code>[rbp-${hx(nameStart)}]</code> name(${N}).<br>name 끝 = rbp-${hx(nameStart)}+${N} = rbp-${hx(nameStart-N)}, count 시작 = rbp-0xc → 빈 공간 ${gap}바이트(정렬 여백).<br>sub rsp, ${hx(frame)}는 지역 변수 공간을 16바이트 배수로 맞춘 결과입니다. 실제 배치는 컴파일러마다 다를 수 있으니 자기 빌드에서 lea 오프셋을 확인하세요.`,
+   form:["name 시작 오프셋과 근거 명령","프레임 그림과 빈 바이트 수","복귀 주소 위치와 이유"]};
+}},
+BRANCH:{name:"비교·분기",make(R,L){
+  const lo=R.int(3,60), hi=lo+R.int(5,60), t=R.pick([lo-1,lo,hi,hi+1,R.int(lo,hi)]);
+  const unsignedTrick=L===2;
+  const asm=unsignedTrick?
+    `check:\n  sub    edi, ${hx(lo)}\n  cmp    edi, ${hx(hi-lo)}\n  setbe  al\n  movzx  eax, al\n  ret`:
+    `check:\n  cmp    edi, ${hx(lo-1)}\n  jle    .L_no\n  cmp    edi, ${hx(hi)}\n  jg     .L_no\n  mov    eax, 0x1\n  ret\n.L_no:\n  mov    eax, 0x0\n  ret`;
+  const tasks=[
+    {q:"OPEN이 출력되는 가장 작은 입력값은? (10진수)",kind:"num",ans:lo},
+    {q:"OPEN이 출력되는 가장 큰 입력값은? (10진수)",kind:"num",ans:hi},
+    unsignedTrick?{q:"입력이 -1일 때 출력은?",kind:"choice",opts:["OPEN","CLOSED"],ans:"CLOSED"}
+                 :{q:`입력이 ${t}일 때 출력은?`,kind:"choice",opts:["OPEN","CLOSED"],ans:(t>=lo&&t<=hi)?"OPEN":"CLOSED"}];
+  return{title:"비교와 분기에서 입력 범위 복원하기",
+   goal:"cmp와 조건 점프(또는 setcc)를 읽고, 함수가 1을 반환하는 입력의 하한과 상한을 되살립니다.",
+   pre:"cmp, jle/jg, 부호 있는/없는 비교, setcc",time:"복습 2분 · 경로 추적 9분 · 검증 4분",
+   left:[["main (소스)",`<span class="k">int</span> check(<span class="k">int</span> x);   <span class="c">// 소스 비공개</span>\n\n<span class="k">int</span> main(<span class="k">int</span> argc, <span class="k">char</span> **argv) {\n    <span class="k">int</span> x = atoi(argv[<span class="n">1</span>]);\n    puts(check(x) ? <span class="n">"OPEN"</span> : <span class="n">"CLOSED"</span>);\n}`],
+     ["check 디스어셈블 ("+(unsignedTrick?"-O2":"-O1")+")",asm]],
+   tasks,
+   hints:[unsignedTrick?"sub로 x-하한을 만든 뒤 부호 없는 비교(setbe = below or equal)를 합니다.":"cmp a, b 다음 jle는 a ≤ b일 때(부호 있는 비교) 점프합니다.",
+     unsignedTrick?"부호 없는 비교에서는 음수가 아주 큰 수로 보입니다. 그래서 비교 한 번으로 아래·위 범위를 같이 검사할 수 있습니다.":`gcc는 x < ${lo} 같은 조건을 x ≤ ${lo-1}로 바꿔 씁니다. 상수에 1을 더해 보세요.`,
+     "경계값(하한-1, 하한, 상한, 상한+1)을 직접 대입해 경로를 따라가 보세요."],
+   sol:unsignedTrick?
+     `C로 쓰면 <code>return (unsigned)(x - ${lo}) &lt;= ${hi-lo};</code> 즉 ${lo} ≤ x ≤ ${hi}.<br>x=-1이면 x-${lo} = ${-1-lo}인데 부호 없이 보면 ${((-1-lo)>>>0)}로 ${hi-lo}보다 커서 CLOSED입니다. 컴파일러가 범위 검사 두 번을 한 번으로 줄인 최적화입니다.`:
+     `C로 쓰면 <code>if (x &lt; ${lo}) return 0; if (x &gt; ${hi}) return 0; return 1;</code><br>cmp edi, ${hx(lo-1)} / jle → x ≤ ${lo-1}이면 거부, cmp edi, ${hx(hi)} / jg → x > ${hi}이면 거부. 따라서 ${lo} ≤ x ≤ ${hi}에서 OPEN. 입력 ${t}은 ${(t>=lo&&t<=hi)?"범위 안이라 OPEN":"범위 밖이라 CLOSED"}.`,
+   form:["하한과 근거 명령","상한과 근거 명령","경계 입력 결과"]};
+}}};
+const TYPES=Object.keys(GEN);
+
+// ---------- 상태 ----------
+let selType="TRACE", cur=null;
+function codeOf(t,l,s){return `${t}-${l}-${s}`}
+function build(code){
+  const m=/^([A-Z]+)-([12])-([A-Z0-9]{2,12})$/.exec(code.trim().toUpperCase());
+  if(!m||!GEN[m[1]])return false;
+  const [_,t,l,s]=m, R=mk(rng(hash(code.trim().toUpperCase())));
+  cur={code:codeOf(t,l,s),type:t,lvl:+l,...GEN[t].make(R,+l),answers:{}};
+  selType=t;$("#lvl").value=l;render();return true;
+}
+function randSeed(){return Math.floor(Math.random()*0xfffff).toString(16).toUpperCase().padStart(5,"0")}
+function weekInfo(){const d=new Date(),y=d.getFullYear(),j=new Date(y,0,1),w=Math.ceil(((d-j)/864e5+j.getDay()+1)/7);return{y,w}}
+
+// ---------- 렌더 ----------
+function renderTypes(){$("#types").innerHTML=TYPES.map(t=>`<button class="chip" data-t="${t}" aria-pressed="${t===selType}">${GEN[t].name}</button>`).join("")}
+function render(){
+  renderTypes();
+  const c=cur;$("#code").value=c.code;
+  try{history.replaceState(null,"","#"+c.code)}catch(e){}
+  $("#card").innerHTML=`
+  <div class="meta"><span>문제 코드 <b>${esc(c.code)}</b></span><span>유형 <b>${GEN[c.type].name}</b></span><span>난이도 <b>${c.lvl===2?"보통":"입문"}</b></span><span>선수 개념 <b>${esc(c.pre)}</b></span><span>권장 시간 <b>${esc(c.time)}</b></span></div>
+  <h2>${esc(c.title)}</h2><p class="goal">${esc(c.goal)}</p>
+  <div class="grid">
+    <div style="display:grid;gap:16px">${c.left.map(([h,code])=>`<div class="panel"><h3>${esc(h)}</h3><pre>${code}</pre></div>`).join("")}</div>
+    <div>
+      <div class="panel"><h3>분석 과제 <button class="copy" id="form">제출 양식 복사</button></h3>
+        ${c.tasks.map((t,i)=>`<div class="task"><p><span class="qn">${i+1}</span>${esc(t.q)}</p><div class="row">${
+          t.kind==="choice"?`<select data-i="${i}"><option value="">선택…</option>${t.opts.map(o=>`<option>${esc(o)}</option>`).join("")}</select>`
+          :`<input data-i="${i}" placeholder="${t.kind==="reg"?"예: edi":"10진수 또는 0x…"}" autocomplete="off">`}</div><div class="res" id="r${i}"></div></div>`).join("")}
+        <div class="score"><button class="btn pri" id="grade">채점</button><span class="sp"></span><span id="sc" style="color:var(--dim)">아직 채점 전</span></div>
+      </div>
+      ${c.hints.map((h,i)=>`<details><summary>힌트 ${i+1}단계</summary><div>${esc(h)}</div></details>`).join("")}
+      <details class="sol"><summary>정답·해설 (먼저 풀어 보세요)</summary><div>${c.sol}</div></details>
+    </div>
+  </div>`;
+  $("#grade").onclick=grade;
+  $("#form").onclick=e=>copyForm(e.target);
+  $("#card").classList.remove("flash");void $("#card").offsetWidth;$("#card").classList.add("flash");
+}
+function grade(){
+  let ok=0;
+  cur.tasks.forEach((t,i)=>{const el=document.querySelector(`[data-i="${i}"]`),v=el.value,r=$("#r"+i);
+    if(!String(v).trim()){r.className="res bad";r.textContent="답을 입력하세요.";return}
+    const good=check(t,v);if(good)ok++;
+    r.className="res "+(good?"ok":"bad");
+    r.textContent=good?"정답입니다.":(t.kind==="num"&&!isNaN(parseNum(v))?"다시 확인해 보세요. 10진수/16진수 단위도 점검하세요.":"다시 확인해 보세요.");
+  });
+  $("#sc").innerHTML=`<b style="color:var(--ink)">${ok}</b> / ${cur.tasks.length}`;
+  saveHist(ok);
+}
+function copyForm(btn){
+  const c=cur, txt=`[${c.code}] ${c.title}\n환경 / 소요 시간 / 사용한 힌트 단계\n`+c.form.map((f,i)=>`${i+1}. ${f}: `).join("\n")+"\n가장 헷갈린 점과 판단 근거:";
+  navigator.clipboard.writeText(txt).then(()=>{btn.textContent="복사됨"},()=>{btn.textContent="복사 실패"});
+  setTimeout(()=>btn.textContent="제출 양식 복사",1500);
+}
+function loadHist(){try{return JSON.parse(localStorage.getItem("relab-hist")||"[]")}catch(e){return[]}}
+function saveHist(ok){
+  const h=loadHist().filter(x=>x.code!==cur.code);
+  h.unshift({code:cur.code,type:GEN[cur.type].name,ok,n:cur.tasks.length,at:new Date().toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})});
+  try{localStorage.setItem("relab-hist",JSON.stringify(h.slice(0,12)))}catch(e){}
+  renderHist();
+}
+function renderHist(){
+  const h=loadHist();
+  $("#hist").innerHTML=h.length?h.map(x=>`<tr><td><a href="#${esc(x.code)}" data-c="${esc(x.code)}"><code>${esc(x.code)}</code></a></td><td>${esc(x.type)}</td><td class="n">${+x.ok} / ${+x.n}</td><td>${esc(x.at)}</td></tr>`).join("")
+    :`<tr><td colspan="4" style="color:var(--dim)">채점한 문제가 여기에 쌓입니다.</td></tr>`;
+}
+
+// ---------- 이벤트 ----------
+$("#types").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;selType=b.dataset.t;build(codeOf(selType,$("#lvl").value,randSeed()))};
+$("#gen").onclick=()=>build(codeOf(selType,$("#lvl").value,randSeed()));
+$("#lvl").onchange=()=>build(codeOf(selType,$("#lvl").value,randSeed()));
+$("#week").onclick=()=>{const{y,w}=weekInfo();build(codeOf(TYPES[w%TYPES.length],$("#lvl").value,"W"+y+String(w).padStart(2,"0")))};
+$("#load").onclick=()=>{if(!build($("#code").value)){$("#code").value="";$("#code").placeholder="예: TRACE-1-7F3A2"}};
+$("#code").onkeydown=e=>{if(e.key==="Enter")$("#load").click()};
+$("#hist").onclick=e=>{const a=e.target.closest("[data-c]");if(a){e.preventDefault();build(a.dataset.c);scrollTo({top:0,behavior:"smooth"})}};
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(h&&(!cur||h!==cur.code))build(h)});
+
+renderHist();
+const h0=location.hash.slice(1);
+if(!(h0&&build(h0))){const{y,w}=weekInfo();build(codeOf(TYPES[w%TYPES.length],"1","W"+y+String(w).padStart(2,"0")))}
+}
+</script>
+</body>
+</html>

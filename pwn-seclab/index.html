@@ -3,40 +3,68 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>pwn.seclab — 바이너리 익스플로잇 트레이너</title>
+<title>pwn.seclab — 바이너리 보안 아카데미</title>
 <style>
+  /* VOICE: 터미널처럼 차분한 실습실. IDEA: 디버거 화면. PICTURE: 스택·힙·메모리 시각화.
+     COLOUR/TYPE: 기존 pwn.seclab 다크 터미널 팔레트·모노스페이스 유지. LAYOUT: 상단 내비 → 트랙/레벨 칩 → 2열 실습. */
   :root{
     --bg:#0b0e14; --panel:#121722; --panel2:#0e131c; --line:#1f2733;
-    --ink:#cdd6e4; --dim:#7d8aa0; --mut:#5a6578;
+    --ink:#cdd6e4; --dim:#8794aa; --mut:#66728a;
     --grn:#4ade80; --red:#f87171; --ylw:#fbbf24; --cyn:#38bdf8; --mag:#c084fc;
-    --accent:#4ade80;
     --mono:"SF Mono",ui-monospace,"JetBrains Mono","Fira Code",Menlo,Consolas,monospace;
+    color-scheme:dark;
   }
-  *{box-sizing:border-box}
+  *{box-sizing:border-box;min-width:0}
   html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:14px;line-height:1.5}
-  body{max-width:1120px;margin:0 auto;padding:20px 18px 80px}
+  body{max-width:1180px;margin:0 auto;padding:20px 16px 80px;overflow-x:clip}
   a{color:var(--cyn)}
   h1,h2,h3{line-height:1.25}
-  .head{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#131a26,#0d131d);padding:18px 20px;margin-bottom:16px}
+  code{overflow-wrap:anywhere;color:var(--cyn)}
+  .head{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#131a26,#0d131d);padding:18px 20px;margin-bottom:12px}
   .head h1{margin:0 0 6px;font-size:20px;letter-spacing:.5px}
   .head h1 .b{color:var(--grn)}
   .head p{margin:4px 0 0;color:var(--dim);font-size:12.5px}
   .prompt::before{content:"$ ";color:var(--grn)}
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+  .badge{display:inline-block;font-size:10.5px;color:var(--grn);border:1px solid #2f6b43;border-radius:999px;padding:1px 8px;margin-left:8px;vertical-align:middle}
+  .store{font-size:11.5px;color:var(--mut);margin-top:8px}
+  .store b{color:var(--ylw)} .store b.okc{color:var(--grn)}
+  nav.top{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  nav.top button{min-height:40px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
   .tab{border:1px solid var(--line);background:var(--panel2);color:var(--dim);
-       padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;white-space:nowrap;transition:.12s}
+       padding:7px 11px;border-radius:8px;cursor:pointer;font-size:12.5px;white-space:nowrap;transition:.12s;font-family:var(--mono)}
   .tab:hover{color:var(--ink);border-color:#2b3647}
   .tab.active{background:var(--panel);color:var(--grn);border-color:#2f6b43;box-shadow:inset 0 0 0 1px #234e32}
   .tab .lk{color:var(--mut);margin-right:6px}
   .tab.done .lk{color:var(--grn)}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .tab.rec{border-style:dashed;border-color:#6b5a2f}
+  .trk{color:var(--mut);font-size:11.5px;margin:10px 0 2px}
+  .stg{display:inline-block;font-size:10.5px;border-radius:999px;padding:0 7px;margin-left:6px;border:1px solid var(--line);font-family:var(--mono);vertical-align:middle;line-height:1.6}
+  .s-bg{color:#9fb3c8;border-color:#3a4557} .s-bug{color:var(--red);border-color:#5c2626}
+  .s-mit{color:var(--grn);border-color:#2f6b43} .s-exp{color:var(--ylw);border-color:#6b5a2f} .s-prac{color:var(--cyn);border-color:#245a6b}
+  .tab .stg{margin-left:6px;font-size:9.5px;padding:0 5px}
+  .cyc{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;align-items:center;font-size:11px}
+  .cyc .c{border:1px dashed var(--line);border-radius:8px;padding:3px 8px;color:var(--mut)}
+  .cyc .c.has{border-style:solid;color:var(--dim)}
+  .cyc .c.now{border-color:var(--cyn);color:var(--ink);box-shadow:inset 0 0 0 1px #245a6b}
+  .cyc .c a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--mut)}
+  .cyc .ar{color:var(--mut)}
+  .mode{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .mode .btn{flex:1;min-width:140px}
+  .gbox{font-size:12px;color:var(--dim);background:#0f1722;border:1px solid var(--line);border-left:3px solid var(--ylw);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+  .gbox b{color:var(--ylw)}
+  .q.lock{opacity:.5}
+  .gtip{font-size:12px;color:var(--ylw);margin:0 0 6px}
+  .tools li{margin:6px 0} .tools code{color:var(--cyn)}
+  ol.gl{margin:6px 0 0;padding-left:20px} ol.gl li{margin:3px 0}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+  @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+  .col{display:flex;flex-direction:column;gap:14px}
   .card{border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden}
-  .card>h3{margin:0;padding:10px 14px;font-size:12px;letter-spacing:.6px;text-transform:uppercase;
+  .card>h3{margin:0;padding:10px 14px;font-size:12px;letter-spacing:.4px;
            color:var(--dim);border-bottom:1px solid var(--line);background:var(--panel2)}
   .card .body{padding:14px}
-  pre,code{font-family:var(--mono)}
-  pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.55}
+  pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.55;font-family:var(--mono)}
   .src .kw{color:var(--mag)} .src .fn{color:var(--cyn)} .src .str{color:var(--ylw)}
   .src .cm{color:var(--mut)} .src .warn{color:var(--red)}
   .checksec span{display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:999px;font-size:11.5px;border:1px solid var(--line)}
@@ -45,26 +73,27 @@
   .goal{font-size:12.5px;color:var(--ink);background:#0f1722;border:1px solid var(--line);border-left:3px solid var(--cyn);
         padding:10px 12px;border-radius:8px;margin:0 0 12px}
   .goal b{color:var(--cyn)}
-  /* stack viz */
+  .meta{font-size:11.5px;color:var(--dim);margin-top:6px}
+  .meta .pair{color:var(--ylw)}
+  .stars{color:var(--ylw);letter-spacing:2px}
   .stack{display:flex;flex-direction:column-reverse;gap:3px;font-size:11.5px}
   .slot{border:1px solid var(--line);border-radius:6px;padding:6px 10px;display:flex;justify-content:space-between;
-        align-items:center;background:var(--panel2);gap:8px}
+        align-items:center;background:var(--panel2);gap:8px;flex-wrap:wrap}
   .slot .addr{color:var(--mut);font-size:10.5px}
   .slot .nm{color:var(--dim)}
-  .slot.buf{border-color:#2b3647}
   .slot.canary{border-color:#5c4a1f;background:#17130a}
-  .slot.rbp{border-color:#2b3647}
   .slot.ret{border-color:#2f6b43;background:#0f1a12}
-  .slot .v{font-size:11px;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .fill-A{color:#5a6578}
+  .slot.hot{border-color:#5c2626;background:#1b1113}
+  .slot.cur{box-shadow:inset 3px 0 0 var(--cyn)}
+  .slot .v{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fill-A{color:var(--mut)}
   .fill-ok{color:var(--grn)} .fill-bad{color:var(--red)} .fill-val{color:var(--ylw)}
-  /* builder */
   .blocks{display:flex;flex-direction:column;gap:7px;margin-bottom:10px;min-height:20px}
-  .blk{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--panel2)}
+  .blk{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--panel2);flex-wrap:wrap}
   .blk .tag{font-size:10.5px;color:var(--mut);min-width:64px}
   .blk .lbl{flex:1;font-size:12px}
   .blk input{width:92px;background:#0a0e15;border:1px solid var(--line);color:var(--ink);border-radius:6px;
-             padding:4px 7px;font-family:var(--mono);font-size:12px}
+             padding:4px 7px;font-family:var(--mono);font-size:16px}
   .blk .x{cursor:pointer;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 8px}
   .blk .x:hover{color:var(--red);border-color:#5c2626}
   .blk.pad{border-left:3px solid #3a4557}
@@ -72,100 +101,240 @@
   .blk.sym{border-left:3px solid var(--grn)}
   .addbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
   .btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;
-       padding:7px 11px;cursor:pointer;font-family:var(--mono);font-size:12px;transition:.12s}
+       padding:7px 11px;cursor:pointer;font-family:var(--mono);font-size:12.5px;transition:.12s;min-height:36px}
   .btn:hover{border-color:#2b3647;background:#161c28}
+  .btn:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyn);outline-offset:1px}
   .btn.go{background:#10281a;border-color:#2f6b43;color:var(--grn);font-weight:600}
   .btn.go:hover{background:#133a22}
   .btn.ghost{color:var(--dim)}
+  .btn.sel{color:var(--grn);border-color:#2f6b43}
   .btn:disabled{opacity:.4;cursor:not-allowed}
-  select{background:#0a0e15;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 9px;
-         font-family:var(--mono);font-size:12px}
-  .meter{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);margin:8px 0}
+  select,input.in,textarea{background:#0a0e15;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 9px;
+         font-family:var(--mono);font-size:16px}
+  textarea{width:100%;min-height:70px;font-size:12px}
+  .meter{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);margin:8px 0;flex-wrap:wrap;gap:6px}
   .meter b{color:var(--ink)}
   .hexprev{font-size:11px;color:var(--mut);background:#0a0e15;border:1px solid var(--line);border-radius:8px;
            padding:8px 10px;margin-top:8px;white-space:pre-wrap;word-break:break-all;max-height:84px;overflow:auto}
-  /* console */
-  .term{background:#07090d;border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:120px;
+  .term{background:#07090d;border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:100px;
         font-size:12.5px;white-space:pre-wrap;word-break:break-word}
-  .term .ok{color:var(--grn)} .term .bad{color:var(--red)} .term .inf{color:var(--cyn)}
-  .term .w{color:var(--ylw)} .term .d{color:var(--mut)}
-  .hint{margin-top:10px;font-size:12px;color:var(--dim)}
-  .hint summary{cursor:pointer;color:var(--ylw)}
-  .hint p{margin:6px 0 0;padding-left:4px;border-left:2px solid var(--line)}
-  .leakbtn{margin:10px 0}
+  .term .ok,.ok{color:var(--grn)} .term .bad,.bad{color:var(--red)} .term .inf,.inf{color:var(--cyn)}
+  .term .w,.w{color:var(--ylw)} .term .d,.d{color:var(--mut)}
+  .hint{margin-top:8px;font-size:12.5px;color:var(--dim)}
+  .hint summary{cursor:pointer;color:var(--ylw);min-height:28px}
+  .hint p{margin:6px 0 0;padding-left:6px;border-left:2px solid var(--line)}
   .foot{margin-top:18px;color:var(--mut);font-size:11.5px;text-align:center}
-  .badge{display:inline-block;font-size:10px;color:var(--grn);border:1px solid #2f6b43;border-radius:999px;padding:1px 8px;margin-left:8px}
   .flash{animation:fl .5s}
   @keyframes fl{0%{background:#13261a}100%{background:var(--panel2)}}
+  @media (prefers-reduced-motion:reduce){.flash{animation:none}}
+  /* lab */
+  .q{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--panel2)}
+  .q.okq{border-color:#2f6b43}
+  .q .p{font-size:13px;margin-bottom:8px}
+  .q .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .q input.in{width:200px;max-width:100%}
+  .q .fb{font-size:12.5px;margin-top:6px}
+  .chs{display:flex;flex-direction:column;gap:6px}
+  .chs label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:12.5px;min-height:40px}
+  .chs label:hover{border-color:#2b3647}
+  .chs input{margin-top:3px}
+  .regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;font-size:11.5px;margin-bottom:8px}
+  .regs span{background:#0a0e15;border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+  .regs b{color:var(--cyn);margin-right:6px}
+  .bytes{display:flex;flex-wrap:wrap;gap:3px}
+  .bytes div{border:1px solid var(--line);border-radius:6px;padding:4px 6px;text-align:center;background:#0a0e15;font-size:12px;min-width:46px}
+  .bytes small{display:block;color:var(--mut);font-size:10px}
+  .bytes .hl{border-color:#6b5a2f;color:var(--ylw)}
+  .bytes .rd{border-color:#5c2626;color:var(--red)}
+  .sc{color:var(--ylw);font-size:11.5px;border:1px dashed #6b5a2f;border-radius:8px;padding:6px 9px;margin-top:8px}
+  table.t{border-collapse:collapse;width:100%;font-size:12px}
+  table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  table.t th{color:var(--dim);font-weight:500}
+  table.t td.n{text-align:right;white-space:nowrap}
+  .scroll{overflow-x:auto}
+  .stepbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .stepdesc{font-size:12.5px;color:var(--ink);background:#0a0e15;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+  .stepdesc code{color:var(--mag)}
+  .ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--dim)}
+  .bar{height:14px;background:#5c4a1f;border-radius:3px}
+  .barrow{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:12px;margin:4px 0}
+  .note{font-size:12px;color:var(--dim)}
+  .prose{font-size:13px;line-height:1.65}
+  .prose h4{color:var(--grn);margin:16px 0 6px;font-size:13.5px}
+  .prose li{margin:3px 0}
+  .ethic{font-size:11.5px;color:var(--dim);border:1px solid #3a2f17;background:#15120b;border-radius:8px;padding:8px 10px;margin-top:8px}
+  .hide{display:none!important}
+  @media(max-width:600px){
+    body{padding:12px 10px 60px}
+    .stack-t thead{display:none}.stack-t tr{display:grid;padding-block:8px}
+    .stack-t td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}
+    .stack-t td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut)}
+  }
 </style>
 </head>
 <body>
   <div class="head">
-    <h1><span class="b">pwn</span>.seclab <span class="badge">CS 6265 스타일 트레이너</span></h1>
-    <p class="prompt">리턴 주소를 덮어 프로그램 흐름을 가로채는 과정을 직접 조립하고 실행해 보세요. 모두 시뮬레이션이며, 실제 시스템은 공격하지 않습니다.</p>
-    <p style="margin-top:6px">공식 튜토리얼: <a href="https://tc.gts3.org/cs6265/tut/index.html" target="_blank" rel="noopener">tc.gts3.org/cs6265/tut</a> · 실제 랩은 Georgia Tech 수강생용 VM에서 진행됩니다.</p>
+    <h1><span class="b">pwn</span>.seclab <span class="badge">바이너리 보안 아카데미 v4</span></h1>
+    <p class="prompt">취약점이 왜 생기는지, 보호 기법이 무엇을 막고 무엇을 못 막는지를 시각화로 익히는 실습실입니다. 모든 프로그램·주소는 가상이며 실제 시스템을 공격하지 않습니다.</p>
+    <div class="ethic">실습은 이 페이지의 가상 프로그램에서만 하세요. 허가 없는 시스템 침입·취약점 악용은 정보통신망법 제48조 위반입니다. 실제 바이너리 실습은 Dreamhack·pwn.college처럼 허가된 워게임 환경에서 진행합니다.</div>
+    <div class="store" id="store"></div>
   </div>
 
-  <div class="tabs" id="tabs"></div>
+  <nav class="top" id="nav"></nav>
 
-  <div class="goal" id="goal"></div>
+  <!-- 실습 뷰 -->
+  <section id="v-lab">
+    <div id="levelnav"></div>
+    <div class="goal" id="lvhead"></div>
 
-  <div class="grid">
-    <div style="display:flex;flex-direction:column;gap:14px">
-      <div class="card">
-        <h3>vuln.c — 취약 프로그램</h3>
-        <div class="body src"><pre id="src"></pre></div>
-      </div>
-      <div class="card">
-        <h3>checksec — 걸린 보호 기법</h3>
-        <div class="body checksec" id="checksec"></div>
-      </div>
-      <div class="card">
-        <h3>스택 레이아웃 (아래 → 위로 주소 증가)</h3>
-        <div class="body"><div class="stack" id="stack"></div></div>
-      </div>
-    </div>
-
-    <div style="display:flex;flex-direction:column;gap:14px">
-      <div class="card">
-        <h3>페이로드 조립기</h3>
-        <div class="body">
-          <div id="leakwrap"></div>
-          <div class="addbar" id="addbar"></div>
-          <div class="blocks" id="blocks"></div>
-          <div class="meter">
-            <span>페이로드 길이: <b id="plen">0</b> 바이트</span>
-            <span>리턴 주소까지 오프셋: <b id="poff">?</b></span>
-          </div>
-          <div style="display:flex;gap:8px">
-            <button class="btn go" id="run">▶ 익스플로잇 실행</button>
-            <button class="btn ghost" id="reset">초기화</button>
-          </div>
-          <div class="hexprev" id="hex"></div>
+    <!-- 기존 Lv1~4 조립기 -->
+    <div id="builder" class="hide">
+      <div class="goal" id="goal"></div>
+      <div class="grid">
+        <div class="col">
+          <div class="card"><h3>vuln.c — 취약 프로그램</h3><div class="body src"><pre id="src"></pre></div></div>
+          <div class="card"><h3>checksec — 걸린 보호 기법</h3><div class="body checksec" id="checksec"></div></div>
+          <div class="card"><h3>스택 레이아웃 (아래 → 위로 주소 증가)</h3><div class="body"><div class="stack" id="stack"></div></div></div>
         </div>
-      </div>
-      <div class="card">
-        <h3>실행 결과 (seclab@pwn)</h3>
-        <div class="body"><div class="term" id="term"><span class="d">페이로드를 조립하고 [익스플로잇 실행]을 누르세요.</span></div></div>
-      </div>
-      <div class="card">
-        <h3>개념 설명</h3>
-        <div class="body"><div id="concept" style="font-size:12.5px;color:var(--ink)"></div>
-          <div class="hint" id="hintwrap"></div>
+        <div class="col">
+          <div class="card">
+            <h3>페이로드 조립기</h3>
+            <div class="body">
+              <div id="leakwrap"></div>
+              <div class="addbar" id="addbar"></div>
+              <div class="blocks" id="blocks"></div>
+              <div class="meter">
+                <span>페이로드 길이: <b id="plen">0</b> 바이트</span>
+                <span>리턴 주소까지 오프셋: <b id="poff">?</b></span>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn go" id="run">▶ 익스플로잇 실행</button>
+                <button class="btn ghost" id="reset">초기화</button>
+              </div>
+              <div class="hexprev" id="hex"></div>
+            </div>
+          </div>
+          <div class="card"><h3>실행 결과 (seclab@pwn)</h3><div class="body"><div class="term" id="term"></div></div></div>
+          <div class="card"><h3>개념 설명</h3><div class="body"><div id="concept" style="font-size:12.5px"></div><div id="hintwrap"></div></div></div>
         </div>
       </div>
     </div>
-  </div>
 
-  <div class="foot">pwn.seclab · 모든 익스플로잇은 의도적으로 취약하게 만든 가상 프로그램 대상의 교육용 시뮬레이션입니다.</div>
+    <!-- 신규 개념 실습 -->
+    <div id="lab" class="hide">
+      <div class="grid">
+        <div class="col">
+          <div class="card"><h3 id="xsrcT">대상 코드</h3><div class="body src"><pre id="xsrc"></pre></div></div>
+          <div class="card"><h3>시각화</h3><div class="body" id="xviz"></div></div>
+        </div>
+        <div class="col">
+          <div class="card"><h3>문제 (자가 채점)</h3><div class="body">
+            <div class="mode" id="xmode"></div>
+            <div id="xguide"></div>
+            <div class="ctrl" style="margin-bottom:10px">
+              <span>난이도</span>
+              <select id="xtier" aria-label="난이도"><option value="1">1 입문</option><option value="2">2 보통</option><option value="3">3 도전</option></select>
+              <button class="btn" id="xnew">새 변형</button>
+              <span>문제 코드 <b id="xseed" style="color:var(--ink)"></b></span>
+            </div>
+            <div id="xqs"></div>
+            <div id="xdone"></div>
+          </div></div>
+          <div class="card"><h3>개념 설명</h3><div class="body"><div id="xconcept" class="prose"></div><div id="xhints"></div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="lvtools" style="margin-top:14px"></div>
+  </section>
 
+  <section id="v-map" class="hide"></section>
+  <section id="v-test" class="hide"></section>
+  <section id="v-research" class="hide"></section>
+  <section id="v-roadmap" class="hide"></section>
+
+  <div class="foot">pwn.seclab · 의도적으로 취약하게 만든 가상 프로그램 대상의 교육용 시뮬레이션입니다. 실제 바이너리를 실행하지 않습니다.</div>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
 const hx=n=>"0x"+n.toString(16);
+const H=hx;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hx2=x=>Number(x).toString(16).padStart(2,"0");
 
-// ---------- 레벨 정의 ----------
-// 각 레벨: 스택 구조(offset), 사용 가능한 심볼, 정답 검증 로직
+/* ================= 저장소 (localStorage + 계정 동기화) ================= */
+const KEY="pwnseclab.v3";
+const S={v:3,lid:"",best:{},tier:{},streak:{},gdone:{},logs:[],pp:{},scaf:"auto",last:"F01",upd:0};
+let storeOK=false;
+function loadLocal(){
+  try{const j=localStorage.getItem(KEY); if(j){const o=JSON.parse(j); if(o&&o.v===3) Object.assign(S,o); if(!S.gdone) S.gdone={};} storeOK=true;}
+  catch(e){storeOK=false;}
+}
+let syncT=null;
+function save(){
+  S.upd=Date.now();
+  if(S.logs.length>4000) S.logs=S.logs.slice(-4000);
+  try{localStorage.setItem(KEY,JSON.stringify(S)); storeOK=true;}catch(e){storeOK=false;}
+  clearTimeout(syncT); syncT=setTimeout(pushCloud,2500);
+  renderStore();
+}
+const cloud={ref:null,state:"off",busy:false,dirty:false};
+function packCloud(){ const o=JSON.parse(JSON.stringify(S)); o.logs=o.logs.slice(-1000); return o; }
+function mergeIn(o){
+  if(!o||o.v!==3) return;
+  for(const k in o.best) S.best[k]=Math.max(S.best[k]||0,o.best[k]||0);
+  if(!S.gdone) S.gdone={}; for(const k in (o.gdone||{})) if(o.gdone[k]) S.gdone[k]=1;
+  if((o.upd||0)>(S.upd||0)){ Object.assign(S.tier,o.tier); Object.assign(S.streak,o.streak); if(o.scaf) S.scaf=o.scaf; if(o.last) S.last=o.last; }
+  if(!S.lid&&o.lid) S.lid=o.lid;
+  for(const ph in (o.pp||{})){ if(!S.pp[ph]||(o.pp[ph].ts||0)>(S.pp[ph].ts||0)) S.pp[ph]=o.pp[ph]; }
+  const seen=new Set(S.logs.map(e=>e.ts+"|"+e.lv+"|"+e.q));
+  for(const e of (o.logs||[])){ const k=e.ts+"|"+e.lv+"|"+e.q; if(!seen.has(k)){S.logs.push(e);seen.add(k);} }
+  S.logs.sort((a,b)=>a.ts-b.ts);
+}
+async function pushCloud(){
+  if(!cloud.ref) return;
+  if(cloud.busy){cloud.dirty=true;return;}
+  cloud.busy=true;
+  try{ await cloud.ref.set({json:JSON.stringify(packCloud()),upd:Date.now()}); cloud.state="on"; }
+  catch(e){ cloud.state="err"; }
+  cloud.busy=false; renderStore();
+  if(cloud.dirty){cloud.dirty=false; pushCloud();}
+}
+async function initCloud(){
+  try{
+    if(!window.claude||typeof window.claude.use!=="function") return;
+    const db=await window.claude.use("db"); const user=await window.claude.use("user");
+    if(!db||!user) return;
+    const id=await user.id(); if(!id) return;
+    cloud.ref=db.doc("data/users/"+id+"/progress"); cloud.state="wait"; renderStore();
+    const tm=setTimeout(()=>{ if(cloud.state==="wait"){cloud.state="slow";renderStore();} },10000);
+    const snap=await cloud.ref.get(); clearTimeout(tm);
+    if(snap.exists){ const d=snap.data(); try{ mergeIn(JSON.parse(d.json)); }catch(e){} }
+    cloud.state="on";
+    try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+    renderStore(); route();
+    pushCloud();
+  }catch(e){ cloud.state="err"; renderStore(); }
+}
+function renderStore(){
+  const loc=storeOK?'<b class="okc">이 브라우저에 저장됨</b>':'<b>이 브라우저에 저장 불가(사파리 개인정보 보호 모드 등)</b>';
+  const cl={off:"계정 동기화 없음",wait:"계정 동기화 연결 중…",slow:"계정 동기화 응답 지연(로컬 저장은 계속됨)",on:'<b class="okc">계정 동기화 켜짐(다른 기기에서도 이어서)</b>',err:"<b>계정 동기화 실패</b>"}[cloud.state];
+  $("#store").innerHTML="진도: "+loc+" · "+cl+" · 학습자 코드: "+(S.lid?esc(S.lid):"미설정")+' · <a href="#research">진도 코드 백업</a>';
+}
+
+/* ================= 오개념 분류 ================= */
+const MIS={
+  ENDIAN:["바이트 순서(리틀 엔디언) 혼동","F01"], SFP:["saved rbp 8바이트 누락","F04"], CANARY:["카나리 칸 누락·값 훼손","M03"],
+  LAYOUT:["스택·구조체 배치 오해","F04"], HEXDEC:["16진수/10진수 혼동","F05"], FENCE:["경계값 ±1 오류","S02"],
+  WRAP:["정수 랩어라운드 미고려","I01"], SIGN:["부호 있는/없는 정수 해석 오류","I02"], TRUNC:["자료형 절단 무시","I03"],
+  ELEMSZ:["원소 크기(스케일) 미반영","S03"], RETPOP:["call/ret/pop의 rsp 변화 오해","F03"], NEXTIP:["복귀 주소=다음 명령 주소 오해","F03"],
+  ARGREG:["인자·반환 레지스터 혼동","F02"], ALIGN:["16바이트 스택 정렬 오해","R02"], PAGE:["페이지 정렬·하위 12비트 오해","M02"],
+  BASE:["베이스+오프셋 계산 오류","M02"], PERM:["메모리 권한(rwx) 오해","M01"], MITIG:["보호 기법이 막는 대상 혼동","M05"],
+  LAZY:["지연 바인딩 흐름 오해","D01"], LIFO:["tcache LIFO 순서 오해","H02"], CHUNK:["힙 청크 헤더·크기 반올림 오해","H01"],
+  STALE:["해제 후 포인터 상태 오해","H03"], FMTIDX:["포맷 스트링 인자 번호 오해","P01"], FMTCNT:["출력 문자 수 계산 오류","P02"],
+  UNINIT:["초기화되지 않은 값 오해","S05"], FIX:["올바른 방어 코드 선택 실패","I04"], BLANK:["무응답(평가)",""], OTHER:["기타","" ]
+};
+
+/* ================= 기존 Lv1~4 (페이로드 조립기) ================= */
 const LEVELS=[
 {
   id:"L1", name:"ret2win", title:"Lv1 · ret2win (스택 오버플로우)",
@@ -185,8 +354,7 @@ const LEVELS=[
     <span class="fn">vuln</span>();
 }`,
   checksec:[["Canary","off"],["NX","on"],["PIE","off"],["RELRO","Partial"]],
-  offset:72,            // buf64 + rbp8
-  hasCanary:false, canaryOffset:null,
+  offset:72, hasCanary:false, canaryOffset:null,
   symbols:[
     {k:"win", label:"win() 주소", val:0x4011b6, tag:"코드"},
     {k:"ret", label:"ret 가젯 (정렬용)", val:0x40101a, tag:"가젯"},
@@ -197,8 +365,7 @@ const LEVELS=[
     "win()은 내부에서 system()을 부릅니다. 스택이 16바이트 정렬이 아니면 movaps에서 크래시가 납니다. win 앞에 ret 가젯 1개를 끼워 정렬을 맞추세요.",
     "정답 구성: [패딩 72] + [ret 가젯] + [win]",
   ],
-  // 검증: 리턴주소 슬롯에 win, 그 전에 정렬 보정(ret) 필요
-  solve(words){ return solveRet2win(words,this); }
+  solve(){ return solveRet2win(this); }
 },
 {
   id:"L2", name:"canary bypass", title:"Lv2 · 스택 카나리 우회",
@@ -211,14 +378,13 @@ const LEVELS=[
     <span class="fn">read</span>(0, buf, <span class="str">200</span>);     <span class="cm">// 2차 입력: 덮어쓰기</span>
 }`,
   checksec:[["Canary","on"],["NX","on"],["PIE","off"],["RELRO","Partial"]],
-  offset:80,            // buf64 + canary8 + rbp8
-  hasCanary:true, canaryOffset:64,
+  offset:80, hasCanary:true, canaryOffset:64,
   symbols:[
     {k:"win", label:"win() 주소", val:0x4011d4, tag:"코드"},
     {k:"ret", label:"ret 가젯", val:0x40101a, tag:"가젯"},
   ],
   leak:{label:"① 포맷 스트링으로 카나리 유출", reveal(st){
-    st.leaked.canary = 0xa1b2c3d400 + Math.floor(Math.random()*0xff)*0x100 + 0x00; // ...00 끝
+    st.leaked.canary = 0xa1b2c3d400 + Math.floor(Math.random()*0xff)*0x100;
     return "leaked canary = "+hx(st.leaked.canary);
   }, sym:{k:"canary", label:"유출한 카나리", tag:"유출"}},
   concept:"카나리는 buf와 리턴 주소 사이에 놓인 랜덤 8바이트입니다. 함수가 끝날 때 값이 바뀌었으면 '*** stack smashing detected ***'로 즉시 종료됩니다. 먼저 값을 읽어낸 뒤, 덮어쓸 때 같은 값을 그대로 넣어 통과시킵니다.",
@@ -227,7 +393,7 @@ const LEVELS=[
     "먼저 [카나리 유출] 버튼을 누르세요. 유출 전에는 올바른 값을 넣을 수 없습니다.",
     "정답: [패딩 64] + [유출한 카나리] + [패딩 8 = 가짜 rbp] + [ret] + [win]",
   ],
-  solve(words){ return solveCanary(words,this); }
+  solve(){ return solveCanary(this); }
 },
 {
   id:"L3", name:"PIE/ASLR leak", title:"Lv3 · PIE 베이스 유출",
@@ -241,17 +407,12 @@ const LEVELS=[
 }
 <span class="cm">// win()은 베이스로부터 항상 +0x11b6 위치</span>`,
   checksec:[["Canary","off"],["NX","on"],["PIE","on"],["RELRO","Full"]],
-  offset:72,
-  hasCanary:false, canaryOffset:null,
-  winOffset:0x11b6,
-  symbols:[
-    {k:"ret", label:"ret 가젯 (베이스+0x101a)", val:null, tag:"가젯"},
-  ],
+  offset:72, hasCanary:false, canaryOffset:null, winOffset:0x11b6,
+  symbols:[ {k:"ret", label:"ret 가젯 (베이스+0x101a)", val:null, tag:"가젯"} ],
   leak:{label:"① 코드 주소 유출 (puts)", reveal(st){
     const base = 0x555555554000 + Math.floor(Math.random()*0x1000)*0x1000;
     st.leaked.base = base;
-    st.leaked.leakedAddr = base + 0x1309;  // main 복귀 주소라고 가정
-    // 유출 주소로부터 베이스를 되계산하려면 0x1309를 빼야 함을 학습
+    st.leaked.leakedAddr = base + 0x1309;
     return "leaked = "+hx(st.leaked.leakedAddr)+"  (이 주소는 base + 0x1309)";
   }, sym:{k:"win_calc", label:"win = base + 0x11b6 (계산 입력)", tag:"계산", needInput:true}},
   concept:"PIE에서는 바이너리가 통째로 랜덤 위치에 올라갑니다. 하지만 함수들 사이의 '상대 거리'는 고정입니다. 유출된 주소 한 개에서 알려진 오프셋(0x1309)을 빼면 베이스를 얻고, 거기에 win 오프셋(0x11b6)을 더하면 실제 win 주소가 나옵니다.",
@@ -260,7 +421,7 @@ const LEVELS=[
     "② base = leaked − 0x1309. win = base + 0x11b6. 계산 블록의 입력칸에 그 16진수를 넣으세요.",
     "③ 구성: [패딩 72] + [win 계산값]. (이 레벨은 win 내부에 system이 없어 정렬 보정 불필요)",
   ],
-  solve(words){ return solvePIE(words,this); }
+  solve(){ return solvePIE(this); }
 },
 {
   id:"L4", name:"ROP chain", title:"Lv4 · ROP 체인으로 셸 띄우기",
@@ -273,9 +434,7 @@ const LEVELS=[
 }
 <span class="cm">// libc 내 system / "/bin/sh" 주소는 유출로 확보했다고 가정</span>`,
   checksec:[["Canary","off"],["NX","on"],["PIE","off"],["RELRO","Partial"]],
-  offset:72,
-  hasCanary:false, canaryOffset:null,
-  isRop:true,
+  offset:72, hasCanary:false, canaryOffset:null, isRop:true,
   symbols:[
     {k:"pop_rdi", label:"pop rdi ; ret", val:0x401293, tag:"가젯"},
     {k:"ret", label:"ret (정렬용)", val:0x40101a, tag:"가젯"},
@@ -289,30 +448,12 @@ const LEVELS=[
     "pop rdi; ret 가젯은 스택에서 다음 8바이트를 rdi로 꺼냅니다. 그 바로 뒤에 /bin/sh 주소를 놓으세요.",
     "정답: [패딩 72] + [pop rdi] + [/bin/sh] + [ret(정렬)] + [system]",
   ],
-  solve(words){ return solveRop(words,this); }
+  solve(){ return solveRop(this); }
 },
 ];
-
-// ---------- 상태 ----------
 let cur=0;
 const state=LEVELS.map(()=>({blocks:[],leaked:{},done:false}));
 
-// ---------- 검증 로직 ----------
-// payload를 8바이트 word 배열 + 태그로 환원
-function buildWords(lv,st){
-  // flatten blocks into byte count + typed slots
-  let bytes=0; const slots=[]; // slots after the buffer region, each {off, sym, val}
-  const raw=[];
-  for(const b of st.blocks){
-    if(b.type==="pad"){ bytes+=Math.max(0,b.n|0); for(let i=0;i<Math.max(0,b.n|0);i++) raw.push({pad:true}); }
-    else { // 8-byte value
-      raw.push({sym:b.symKey, val:resolveVal(lv,st,b)});
-      for(let i=0;i<8;i++) raw.push({cont:true});
-      bytes+=8;
-    }
-  }
-  return {bytes, raw};
-}
 function resolveVal(lv,st,b){
   if(b.symKey==="canary") return st.leaked.canary;
   if(b.symKey==="win_calc"){ return parseHexInput(b.input); }
@@ -321,158 +462,107 @@ function resolveVal(lv,st,b){
   if(s.val==null && lv.id==="L3" && b.symKey==="ret") return (st.leaked.base||0)+0x101a;
   return s.val;
 }
-function parseHexInput(t){ if(!t) return NaN; t=(""+t).trim(); return t.startsWith("0x")?parseInt(t,16):parseInt(t,16); }
-
-// word at a given byte offset: find the value block whose region starts exactly there
+function parseHexInput(t){ if(!t) return NaN; t=(""+t).trim(); return parseInt(t,16); }
 function wordAt(lv,st,off){
   let pos=0;
   for(const b of st.blocks){
     if(b.type==="pad"){ pos+=Math.max(0,b.n|0); }
     else{ if(pos===off) return {sym:b.symKey, val:resolveVal(lv,st,b)}; pos+=8; }
-    if(pos>off && b.type==="pad") return {pad:true}; // offset lands inside padding
+    if(pos>off && b.type==="pad") return {pad:true};
   }
-  return null; // nothing reaches here
+  return null;
 }
-
 function totalLen(lv,st){ let n=0; for(const b of st.blocks){ n += b.type==="pad"?Math.max(0,b.n|0):8; } return n; }
+function firstValueOffset(st){ let pos=0; for(const b of st.blocks){ if(b.type==="pad") pos+=Math.max(0,b.n|0); else return pos; } return -1; }
+function crash(msg,tag){ return {ok:false, tag:tag||"OTHER", html:"<span class='bad'>[✗] SIGSEGV / 실패</span>\n"+msg}; }
+function winR(msg){ return {ok:true, html:msg}; }
+function offTag(lv,st){ const f=firstValueOffset(st); return (f===lv.offset-8)?"SFP":(lv.hasCanary&&f===lv.canaryOffset+8)?"CANARY":(Math.abs(f-lv.offset)===1?"FENCE":"LAYOUT"); }
 
-function solveRet2win(_,lv){
+function solveRet2win(lv){
   const st=state[cur];
-  const ret=wordAt(lv,st,lv.offset);        // 리턴 주소 슬롯(72)
-  const after=wordAt(lv,st,lv.offset+8);     // 그 다음 슬롯(80)
-  if(!ret) return crash("리턴 주소 슬롯("+lv.offset+")에 아무것도 닿지 않았습니다. 패딩이 부족합니다.");
-  if(ret.pad) return crash("오프셋 "+lv.offset+" 위치가 패딩에 묻혔습니다. 값 블록이 정확히 그 자리에 오도록 패딩을 "+lv.offset+"로 맞추세요.");
-  // 오프셋이 72가 아니면 ret 슬롯에 엉뚱한 값
+  const ret=wordAt(lv,st,lv.offset), after=wordAt(lv,st,lv.offset+8);
+  if(!ret) return crash("리턴 주소 슬롯("+lv.offset+")에 아무것도 닿지 않았습니다. 패딩이 부족합니다.",offTag(lv,st));
+  if(ret.pad) return crash("오프셋 "+lv.offset+" 위치가 패딩에 묻혔습니다. 값 블록이 정확히 그 자리에 오도록 패딩을 "+lv.offset+"로 맞추세요.",offTag(lv,st));
   const first=firstValueOffset(st);
-  if(first!==lv.offset && ret.sym!=="ret" && ret.sym!=="win")
-     return crash("리턴 주소 자리에 올바른 값이 없습니다. 패딩을 정확히 "+lv.offset+"바이트로.");
-  // 정렬 보정: ret 슬롯에 win이 바로 오면 movaps 크래시
-  if(ret.sym==="win"){
-    return crash("win()으로 점프는 했지만 <span class='bad'>system() 내부 movaps에서 크래시</span>. 스택이 16바이트 정렬이 아닙니다. win 앞에 ret 가젯 1개를 넣어 정렬을 맞추세요.","w");
-  }
-  if(ret.sym==="ret" && after && after.sym==="win"){
-    st.done=true;
-    return win("<span class='ok'>[+] ret 가젯으로 스택 정렬 → win()으로 점프</span>\n<span class='ok'>flag: OCY{ret2win}</span>\n<span class='inf'>pwned</span>\n\n레벨 클리어! 리턴 주소 하나만 바꿔도 흐름을 완전히 가로챌 수 있습니다.");
-  }
-  if(ret.sym==="ret" && (!after || after.sym!=="win"))
-     return crash("ret 가젯은 놓았지만 그 뒤에 win 주소가 없습니다. [ret] 다음에 [win]을 두세요.");
+  if(first!==lv.offset && ret.sym!=="ret" && ret.sym!=="win") return crash("리턴 주소 자리에 올바른 값이 없습니다. 패딩을 정확히 "+lv.offset+"바이트로.",offTag(lv,st));
+  if(ret.sym==="win") return crash("win()으로 점프는 했지만 <span class='bad'>system() 내부 movaps에서 크래시</span>. 스택이 16바이트 정렬이 아닙니다. win 앞에 ret 가젯 1개를 넣어 정렬을 맞추세요.","ALIGN");
+  if(ret.sym==="ret" && after && after.sym==="win"){ st.done=true;
+    return winR("<span class='ok'>[+] ret 가젯으로 스택 정렬 → win()으로 점프</span>\n<span class='ok'>flag: OCY{ret2win}</span>\n<span class='inf'>pwned</span>\n\n레벨 클리어! 리턴 주소 하나만 바꿔도 흐름을 완전히 가로챌 수 있습니다.\n<span class='w'>방어 쪽으로 이어 보기: Lv2(카나리), 섀도 스택(M04)</span>"); }
+  if(ret.sym==="ret") return crash("ret 가젯은 놓았지만 그 뒤에 win 주소가 없습니다. [ret] 다음에 [win]을 두세요.","RETPOP");
   return crash("리턴 주소가 엉뚱한 곳을 가리킵니다.");
 }
-
-function solveCanary(_,lv){
+function solveCanary(lv){
   const st=state[cur];
-  if(!st.leaked.canary) return crash("아직 카나리를 유출하지 않았습니다. 먼저 ① 유출 버튼을 누르세요.");
-  const can=wordAt(lv,st,lv.canaryOffset);   // 64
-  const ret=wordAt(lv,st,lv.offset);          // 80
-  const after=wordAt(lv,st,lv.offset+8);
-  if(!can||can.pad||can.sym==null)
-     return crash("카나리 슬롯(오프셋 64)에 값이 없습니다. 패딩 64 뒤에 카나리 값을 두세요.");
-  if(can.val!==st.leaked.canary)
-     return crash("<span class='bad'>*** stack smashing detected ***</span>\n카나리 값이 달라 종료됐습니다. 유출한 값 "+hx(st.leaked.canary)+" 을 그대로 넣어야 합니다.","w");
-  if(!ret||ret.pad) return crash("카나리는 통과했지만 리턴 주소(오프셋 80)에 값이 없습니다. 카나리 뒤 rbp 8바이트를 채운 뒤 리턴 주소를 덮으세요.");
-  if(ret.sym==="win") return crash("win()은 갔지만 정렬 문제로 movaps 크래시. win 앞에 ret 가젯을 넣으세요.","w");
+  if(!st.leaked.canary) return crash("아직 카나리를 유출하지 않았습니다. 먼저 ① 유출 버튼을 누르세요.","CANARY");
+  const can=wordAt(lv,st,lv.canaryOffset), ret=wordAt(lv,st,lv.offset), after=wordAt(lv,st,lv.offset+8);
+  if(!can||can.pad||can.sym==null) return crash("카나리 슬롯(오프셋 64)에 값이 없습니다. 패딩 64 뒤에 카나리 값을 두세요.","CANARY");
+  if(can.val!==st.leaked.canary) return crash("<span class='bad'>*** stack smashing detected ***</span>\n카나리 값이 달라 종료됐습니다. 유출한 값 "+hx(st.leaked.canary)+" 을 그대로 넣어야 합니다.","CANARY");
+  if(!ret||ret.pad) return crash("카나리는 통과했지만 리턴 주소(오프셋 80)에 값이 없습니다. 카나리 뒤 rbp 8바이트를 채운 뒤 리턴 주소를 덮으세요.","SFP");
+  if(ret.sym==="win") return crash("win()은 갔지만 정렬 문제로 movaps 크래시. win 앞에 ret 가젯을 넣으세요.","ALIGN");
   if(ret.sym==="ret" && after && after.sym==="win"){ st.done=true;
-    return win("<span class='ok'>[+] 카나리 보존 성공 → 리턴 주소 덮기 → win()</span>\n<span class='ok'>flag: OCY{canary_leaked}</span>\n\n레벨 클리어! 카나리는 '값을 바꾸지 않고 통과'시키는 것이 핵심입니다."); }
+    return winR("<span class='ok'>[+] 카나리 보존 성공 → 리턴 주소 덮기 → win()</span>\n<span class='ok'>flag: OCY{canary_leaked}</span>\n\n레벨 클리어! 카나리는 '값을 바꾸지 않고 통과'시키는 것이 핵심입니다. 그래서 카나리의 진짜 방어선은 '유출 차단'입니다."); }
   return crash("리턴 주소 구성이 올바르지 않습니다. 힌트를 참고하세요.");
 }
-
-function solvePIE(_,lv){
+function solvePIE(lv){
   const st=state[cur];
-  if(!st.leaked.base) return crash("아직 코드 주소를 유출하지 않았습니다. 먼저 ① 유출 버튼을 누르세요.");
+  if(!st.leaked.base) return crash("아직 코드 주소를 유출하지 않았습니다. 먼저 ① 유출 버튼을 누르세요.","BASE");
   const ret=wordAt(lv,st,lv.offset);
-  if(!ret||ret.pad) return crash("리턴 주소 슬롯(72)에 값이 없습니다. 패딩 72 뒤에 win 계산값을 두세요.");
-  if(ret.sym!=="win_calc") return crash("리턴 주소에 win 계산값 블록을 두세요.");
+  if(!ret||ret.pad) return crash("리턴 주소 슬롯(72)에 값이 없습니다. 패딩 72 뒤에 win 계산값을 두세요.",offTag(lv,st));
+  if(ret.sym!=="win_calc") return crash("리턴 주소에 win 계산값 블록을 두세요.","BASE");
   const want=st.leaked.base+lv.winOffset;
-  if(isNaN(ret.val)) return crash("win 계산값 입력이 비었거나 16진수가 아닙니다. 예: "+hx(want));
-  if(ret.val!==want)
-     return crash("주소가 틀렸습니다. base = leaked("+hx(st.leaked.leakedAddr)+") − 0x1309 = "+hx(st.leaked.base)+", win = base + 0x11b6 = <span class='w'>"+hx(want)+"</span>. 이 값을 넣으세요.","w");
+  if(isNaN(ret.val)) return crash("win 계산값 입력이 비었거나 16진수가 아닙니다. 예: 0x5555...","HEXDEC");
+  if(ret.val!==want) return crash("주소가 틀렸습니다. base = leaked("+hx(st.leaked.leakedAddr)+") − 0x1309 = "+hx(st.leaked.base)+", win = base + 0x11b6 = <span class='w'>"+hx(want)+"</span>. 이 값을 넣으세요.","BASE");
   st.done=true;
-  return win("<span class='ok'>[+] 베이스 계산 정확 → win() @ "+hx(want)+"</span>\n<span class='ok'>flag: OCY{pie_defeated}</span>\n\n레벨 클리어! ASLR/PIE는 '주소 유출 → 베이스 계산'으로 무력화합니다.");
+  return winR("<span class='ok'>[+] 베이스 계산 정확 → win() @ "+hx(want)+"</span>\n<span class='ok'>flag: OCY{pie_defeated}</span>\n\n레벨 클리어! ASLR/PIE는 '주소 유출 → 베이스 계산'으로 무력화합니다.");
 }
-
-function solveRop(_,lv){
-  const st=state[cur];
-  // 리턴 주소(72)부터 체인을 읽는다
-  const o=lv.offset;
+function solveRop(lv){
+  const st=state[cur], o=lv.offset;
   const w0=wordAt(lv,st,o), w1=wordAt(lv,st,o+8), w2=wordAt(lv,st,o+16), w3=wordAt(lv,st,o+24);
-  if(!w0||w0.pad) return crash("리턴 주소 슬롯(72)에 가젯이 없습니다. 패딩 72 뒤부터 체인을 쌓으세요.");
-  if(w0.sym!=="pop_rdi")
-     return crash("체인 첫 칸은 'pop rdi; ret' 가젯이어야 합니다. system의 첫 인자는 rdi에 들어갑니다.");
-  if(!w1||w1.sym!=="binsh")
-     return crash("pop rdi 바로 뒤에는 rdi로 꺼낼 값, 즉 \"/bin/sh\" 주소가 와야 합니다.");
-  // 정렬: pop_rdi(1 pop) + ret 정렬 후 system
-  if(w2 && w2.sym==="system")
-     return crash("system 직전에 정렬 보정이 없습니다. movaps 정렬을 위해 [ret] 가젯을 하나 끼운 뒤 system을 두세요.","w");
+  if(!w0||w0.pad) return crash("리턴 주소 슬롯(72)에 가젯이 없습니다. 패딩 72 뒤부터 체인을 쌓으세요.",offTag(lv,st));
+  if(w0.sym!=="pop_rdi") return crash("체인 첫 칸은 'pop rdi; ret' 가젯이어야 합니다. system의 첫 인자는 rdi에 들어갑니다.","ARGREG");
+  if(!w1||w1.sym!=="binsh") return crash("pop rdi 바로 뒤에는 rdi로 꺼낼 값, 즉 \"/bin/sh\" 주소가 와야 합니다.","RETPOP");
+  if(w2 && w2.sym==="system") return crash("system 직전에 정렬 보정이 없습니다. movaps 정렬을 위해 [ret] 가젯을 하나 끼운 뒤 system을 두세요.","ALIGN");
   if(w2 && w2.sym==="ret" && w3 && w3.sym==="system"){ st.done=true;
-     return win("<span class='ok'>[+] rdi = &\"/bin/sh\" 세팅 → 정렬 → system()</span>\n<span class='ok'>$ /bin/sh</span>\n<span class='inf'>sh-5.2# whoami → pwned</span>\n\n레벨 클리어! 가젯을 이어 붙여 원하는 함수를 호출하는 것이 ROP입니다."); }
-  if(w2 && w2.sym==="binsh") return crash("rdi로 /bin/sh를 두 번 넣었습니다. pop rdi 뒤 /bin/sh는 한 번이면 됩니다.");
+    return winR("<span class='ok'>[+] rdi = &\"/bin/sh\" 세팅 → 정렬 → system()</span>\n<span class='ok'>$ /bin/sh</span>\n<span class='inf'>sh-5.2# whoami → pwned</span>\n\n레벨 클리어! 가젯을 이어 붙여 원하는 함수를 호출하는 것이 ROP입니다.\n<span class='w'>방어 쪽으로 이어 보기: M04 섀도 스택(CET)</span>"); }
+  if(w2 && w2.sym==="binsh") return crash("rdi로 /bin/sh를 두 번 넣었습니다. pop rdi 뒤 /bin/sh는 한 번이면 됩니다.","RETPOP");
   return crash("체인 순서가 올바르지 않습니다. [pop rdi] → [/bin/sh] → [ret] → [system] 순서로.");
 }
 
-function firstValueOffset(st){ let pos=0; for(const b of st.blocks){ if(b.type==="pad") pos+=Math.max(0,b.n|0); else return pos; } return -1; }
-
-function crash(msg,cls){ return {ok:false, html:"<span class='bad'>[✗] SIGSEGV / 실패</span>\n"+(cls==="w"?"":"")+msg}; }
-function win(msg){ return {ok:true, html:msg}; }
-
-// ---------- 렌더 ----------
-function renderTabs(){
-  const t=$("#tabs"); t.innerHTML="";
-  LEVELS.forEach((lv,i)=>{
-    const d=document.createElement("div");
-    d.className="tab"+(i===cur?" active":"")+(state[i].done?" done":"");
-    d.innerHTML='<span class="lk">'+(state[i].done?"✓":"○")+'</span>'+lv.title;
-    d.onclick=()=>{cur=i;renderAll();};
-    t.appendChild(d);
-  });
-}
-function renderLevel(){
+function renderBuilder(){
   const lv=LEVELS[cur];
   $("#goal").innerHTML=lv.goal;
   $("#src").innerHTML=lv.src;
-  $("#checksec").innerHTML=lv.checksec.map(([k,v])=>{
-    const off=(v==="off"); const cls=off?"off":(v==="on"?"on":"");
-    return '<span class="'+cls+'">'+k+': '+v+'</span>';
-  }).join("");
+  $("#checksec").innerHTML=lv.checksec.map(([k,v])=>{ const cls=v==="off"?"off":(v==="on"?"on":""); return '<span class="'+cls+'">'+k+': '+v+'</span>'; }).join("");
   $("#concept").textContent=lv.concept;
-  $("#hintwrap").innerHTML=lv.hints.map((h,i)=>
-    '<details class="hint"><summary>힌트 '+(i+1)+'</summary><p>'+h+'</p></details>').join("");
-  // leak button
+  $("#hintwrap").innerHTML=lv.hints.map((h,i)=>'<details class="hint"><summary>힌트 '+(i+1)+'</summary><p>'+h+'</p></details>').join("");
+  $("#hintwrap").querySelectorAll("details").forEach((d,i)=>d.addEventListener("toggle",()=>{ if(d.open) logEv({lv:lv.id,q:"hint",ok:null,hint:i+1}); }));
   const lw=$("#leakwrap"); lw.innerHTML="";
   if(lv.leak){
     const st=state[cur];
-    const done = (lv.id==="L2"&&st.leaked.canary)||((lv.id==="L3")&&st.leaked.base);
+    const done=(lv.id==="L2"&&st.leaked.canary)||(lv.id==="L3"&&st.leaked.base);
     const b=document.createElement("button");
     b.className="btn"+(done?"":" go"); b.style.marginBottom="10px";
     b.textContent=(done?"✓ ":"")+lv.leak.label;
-    b.onclick=()=>{ const line=lv.leak.reveal(st); addSymDynamic(lv,st);
+    b.onclick=()=>{ const line=lv.leak.reveal(st); addSymDynamic(lv);
       term("<span class='inf'>[leak] "+line+"</span>\n<span class='d'>유출 완료. 이제 이 값을 페이로드에 사용할 수 있습니다.</span>");
-      renderLevel(); renderBlocks(); };
+      renderBuilder(); };
     lw.appendChild(b);
   }
   renderAddbar(); renderBlocks(); renderStack();
   $("#poff").textContent=lv.hasCanary?("카나리 "+lv.canaryOffset+" / ret "+lv.offset):lv.offset;
 }
-function addSymDynamic(lv,st){
-  if(lv.leak && lv.leak.sym && !lv.symbols.find(s=>s.k===lv.leak.sym.k)){
-    lv.symbols.push({...lv.leak.sym, val:null, dynamic:true});
-  }
-}
+function addSymDynamic(lv){ if(lv.leak&&lv.leak.sym&&!lv.symbols.find(s=>s.k===lv.leak.sym.k)) lv.symbols.push({...lv.leak.sym,val:null,dynamic:true}); }
 function renderAddbar(){
   const lv=LEVELS[cur], bar=$("#addbar"); bar.innerHTML="";
   const pad=document.createElement("button"); pad.className="btn"; pad.textContent="+ 패딩";
   pad.onclick=()=>{ state[cur].blocks.push({type:"pad",n:8}); renderBlocks(); renderStack(); };
   bar.appendChild(pad);
-  // symbol dropdown
-  const sel=document.createElement("select");
-  sel.innerHTML='<option value="">+ 값/가젯 추가…</option>'+
-    lv.symbols.map(s=>{
-      const avail = !(s.dynamic && !(state[cur].leaked.canary||state[cur].leaked.base));
-      return '<option value="'+s.k+'"'+(avail?"":" disabled")+'>['+s.tag+'] '+s.label+'</option>';
-    }).join("");
-  sel.onchange=()=>{ if(!sel.value) return;
-    const s=lv.symbols.find(x=>x.k===sel.value);
-    state[cur].blocks.push({type:"val",symKey:sel.value,input: s&&s.needInput?"":null});
-    sel.value=""; renderBlocks(); renderStack(); };
+  const sel=document.createElement("select"); sel.setAttribute("aria-label","값 추가");
+  sel.innerHTML='<option value="">+ 값/가젯 추가…</option>'+lv.symbols.map(s=>{
+      const avail=!(s.dynamic&&!(state[cur].leaked.canary||state[cur].leaked.base));
+      return '<option value="'+s.k+'"'+(avail?"":" disabled")+'>['+s.tag+'] '+s.label+'</option>'; }).join("");
+  sel.onchange=()=>{ if(!sel.value) return; const s=lv.symbols.find(x=>x.k===sel.value);
+    state[cur].blocks.push({type:"val",symKey:sel.value,input:s&&s.needInput?"":null}); sel.value=""; renderBlocks(); renderStack(); };
   bar.appendChild(sel);
 }
 function renderBlocks(){
@@ -481,89 +571,1104 @@ function renderBlocks(){
     const d=document.createElement("div");
     if(b.type==="pad"){
       d.className="blk pad";
-      d.innerHTML='<span class="tag">패딩</span><span class="lbl">0x41("A") 반복</span>'+
-        '<input type="number" min="0" value="'+b.n+'"> 바이트'+
-        '<span class="x">✕</span>';
+      d.innerHTML='<span class="tag">패딩</span><span class="lbl">0x41("A") 반복</span><input type="number" min="0" value="'+b.n+'" aria-label="패딩 바이트"> 바이트<span class="x">✕</span>';
       d.querySelector("input").onchange=e=>{ b.n=parseInt(e.target.value)||0; renderBlocks(); renderStack(); };
     } else {
       const s=lv.symbols.find(x=>x.k===b.symKey)||{label:b.symKey,tag:"?"};
       d.className="blk "+(s.tag==="유출"||s.tag==="계산"?"val":"sym");
       let mid='<span class="lbl">'+s.label+(s.val!=null?' <span style="color:var(--mut)">= '+hx(s.val)+'</span>':'')+'</span>';
-      if(s.needInput){ mid='<span class="lbl">'+s.label+'</span><input type="text" placeholder="0x..." value="'+(b.input||"")+'" style="width:140px">'; }
-      d.className+=" ";
+      if(s.needInput) mid='<span class="lbl">'+s.label+'</span><input type="text" placeholder="0x..." value="'+esc(b.input||"")+'" style="width:160px" aria-label="계산값">';
       d.innerHTML='<span class="tag">8바이트</span>'+mid+'<span class="x">✕</span>';
-      if(s.needInput){ d.querySelector("input").oninput=e=>{ b.input=e.target.value; }; }
+      if(s.needInput) d.querySelector("input").oninput=e=>{ b.input=e.target.value; };
     }
     d.querySelector(".x").onclick=()=>{ st.blocks.splice(i,1); renderBlocks(); renderStack(); };
     box.appendChild(d);
   });
   $("#plen").textContent=totalLen(lv,st);
-  renderHex();
-}
-function renderHex(){
-  const lv=LEVELS[cur], st=state[cur]; let out=[];
-  for(const b of st.blocks){
-    if(b.type==="pad") out.push("41".repeat(Math.min(b.n,16))+(b.n>16?"…("+b.n+")":""));
-    else{ const v=resolveVal(lv,st,b); out.push("["+(isNaN(v)||v==null?"????":hx(v))+"]"); }
-  }
+  const out=st.blocks.map(b=>b.type==="pad"?"41".repeat(Math.min(b.n,16))+(b.n>16?"…("+b.n+")":""):(v=>"["+(isNaN(v)||v==null?"????":hx(v))+"]")(resolveVal(lv,st,b)));
   $("#hex").textContent=out.length?out.join(" "):"(비어 있음)";
 }
 function renderStack(){
   const lv=LEVELS[cur], st=state[cur], box=$("#stack"); box.innerHTML="";
-  // 이상적 스택 슬롯: buf(여러칸 축약), [canary], rbp, ret, +체인
   const base=lv.hasCanary?0x7fffffffe200:0x7fffffffe300;
-  const rows=[];
-  // 버퍼 영역 요약
-  rows.push({cls:"buf", nm:"char buf[64]", off:0, kind:"bufregion"});
-  if(lv.hasCanary) rows.push({cls:"canary", nm:"stack canary", off:lv.canaryOffset, kind:"canary"});
-  rows.push({cls:"rbp", nm:"saved rbp", off:lv.offset-8, kind:"rbp"});
-  rows.push({cls:"ret", nm:"return address", off:lv.offset, kind:"ret"});
-  if(lv.isRop){ rows.push({cls:"ret", nm:"chain +8", off:lv.offset+8});
-    rows.push({cls:"ret", nm:"chain +16", off:lv.offset+16});
-    rows.push({cls:"ret", nm:"chain +24", off:lv.offset+24}); }
+  const rows=[{cls:"buf",nm:"char buf[64]",off:0,kind:"bufregion"}];
+  if(lv.hasCanary) rows.push({cls:"canary",nm:"stack canary",off:lv.canaryOffset,kind:"canary"});
+  rows.push({cls:"rbp",nm:"saved rbp",off:lv.offset-8,kind:"rbp"});
+  rows.push({cls:"ret",nm:"return address",off:lv.offset,kind:"ret"});
+  if(lv.isRop){ [8,16,24].forEach(k=>rows.push({cls:"ret",nm:"chain +"+k,off:lv.offset+k})); }
   rows.forEach(r=>{
     const slot=document.createElement("div"); slot.className="slot "+r.cls;
     let val="", vcls="fill-A";
-    if(r.kind==="bufregion"){
-      const filled=Math.min(totalLen(lv,st),64);
-      val=filled>=64?"AAAA… (가득)":(filled>0?"A×"+filled:"(비어 있음)");
-      vcls=filled>=64?"fill-A":"fill-A";
-    } else {
+    if(r.kind==="bufregion"){ const filled=Math.min(totalLen(lv,st),64); val=filled>=64?"AAAA… (가득)":(filled>0?"A×"+filled:"(비어 있음)"); }
+    else{
       const w=wordAt(lv,st,r.off);
-      if(!w) { val="— 미도달 —"; vcls="fill-A"; }
-      else if(w.pad){ val="AAAAAAAA (패딩)"; vcls="fill-A"; }
-      else {
-        const s=lv.symbols.find(x=>x.k===w.sym);
-        const nm=s?s.label.split(" ")[0]:w.sym;
-        val=(isNaN(w.val)||w.val==null?"????":hx(w.val))+" ← "+(w.sym==="canary"?"카나리":nm);
-        vcls="fill-val";
-        // 간단 정오 표시
-        if(r.kind==="canary") vcls = (w.val===st.leaked.canary)?"fill-ok":"fill-bad";
-      }
+      if(!w) val="— 미도달 —";
+      else if(w.pad) val="AAAAAAAA (패딩)";
+      else{ const s=lv.symbols.find(x=>x.k===w.sym); const nm=s?s.label.split(" ")[0]:w.sym;
+        val=(isNaN(w.val)||w.val==null?"????":hx(w.val))+" ← "+(w.sym==="canary"?"카나리":nm); vcls="fill-val";
+        if(r.kind==="canary") vcls=(w.val===st.leaked.canary)?"fill-ok":"fill-bad"; }
     }
-    slot.innerHTML='<span><span class="addr">'+hx(base+r.off)+'</span> <span class="nm">'+r.nm+'</span></span>'+
-                   '<span class="v '+vcls+'">'+val+'</span>';
+    slot.innerHTML='<span><span class="addr">'+hx(base+r.off)+'</span> <span class="nm">'+r.nm+'</span></span><span class="v '+vcls+'">'+val+'</span>';
     box.appendChild(slot);
   });
 }
 function term(html){ $("#term").innerHTML=html; }
-function flashStack(){ $("#stack").classList.remove("flash"); void $("#stack").offsetWidth; $("#stack").classList.add("flash"); }
-
-// ---------- 실행 ----------
 $("#run").onclick=()=>{
-  const lv=LEVELS[cur];
-  const res=lv.solve.call(lv);
+  const lv=LEVELS[cur]; const res=lv.solve();
   term(res.html);
-  flashStack();
-  renderTabs();
+  $("#stack").classList.remove("flash"); void $("#stack").offsetWidth; $("#stack").classList.add("flash");
+  logEv({lv:lv.id,q:"run",ok:res.ok,tag:res.ok?null:res.tag,ans:"len="+totalLen(lv,state[cur])});
+  if(res.ok){ S.best[lv.id]=Math.max(S.best[lv.id]||0,1); }
+  save(); renderLevelNav();
 };
 $("#reset").onclick=()=>{ state[cur].blocks=[]; state[cur].leaked={}; state[cur].done=false;
-  // 동적 심볼 제거
   LEVELS[cur].symbols=LEVELS[cur].symbols.filter(s=>!s.dynamic);
-  term("<span class='d'>초기화했습니다.</span>"); renderLevel(); renderTabs(); };
+  term("<span class='d'>초기화했습니다.</span>"); renderBuilder(); };
+</script>
+<script>
+"use strict";
+/* ================= 개념 실습 프레임워크 ================= */
+function rngFrom(str){
+  let h=1779033703^str.length;
+  for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
+  let a=h>>>0;
+  const f=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+  return {f,int:(lo,hi)=>lo+Math.floor(f()*(hi-lo+1)),pick:arr=>arr[Math.floor(f()*arr.length)],
+    shuf:arr=>{arr=arr.slice();for(let i=arr.length-1;i>0;i--){const j=Math.floor(f()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}};
+}
+function CH(r,p,right,wrongs,why){
+  const opts=[[right,null],...wrongs]; const order=r.shuf(opts.map((_,i)=>i));
+  const mc={}; order.forEach((oi,pos)=>{ if(oi>0) mc[pos]=opts[oi][1]||"OTHER"; });
+  return {p,k:"ch",ch:order.map(i=>opts[i][0]),a:order.indexOf(0),mc,why};
+}
+function NQ(p,a,m,why,k){ return {p,k:k||"num",a,m:m||[],why}; }
+const B=x=>BigInt(x);
+const chunk=n=>Math.max(0x20,(n+8+15)&~15);
+const stackV=rows=>'<div class="stack">'+rows.map(x=>`<div class="slot ${x.c||""}"><span><span class="addr">${x.a!=null?H(x.a):""}</span> <span class="nm">${x.n}</span></span><span class="v ${x.vc||"fill-val"}">${x.v}</span></div>`).join("")+"</div>";
+const regsV=o=>'<div class="regs">'+Object.entries(o).map(([k,v])=>`<span><b>${k}</b>${v}</span>`).join("")+"</div>";
+const bytesV=(a0,arr,cls)=>'<div class="bytes">'+arr.map((v,i)=>`<div class="${(cls&&cls[i])||""}"><small>+${i}</small>${v}</div>`).join("")+"</div>"+`<div class="note" style="margin-top:4px">왼쪽 칸이 낮은 주소 (${H(a0)}부터)</div>`;
+const tbl=(head,rows)=>'<div class="scroll"><table class="t"><thead><tr>'+head.map(h=>`<th>${h}</th>`).join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map(c=>`<td>${c}</td>`).join("")+"</tr>").join("")+"</tbody></table></div>";
+const scN=(sc,html)=>sc?`<div class="sc">도움말 · ${html}</div>`:"";
+const LABS={};
+function lab(o){ LABS[o.id]=o; }
 
-function renderAll(){ renderTabs(); renderLevel(); term("<span class='d'>페이로드를 조립하고 [익스플로잇 실행]을 누르세요.</span>"); }
-renderAll();
+/* ---------- F: 기초 ---------- */
+lab({id:"F01",ti:"리틀 엔디언: 바이트 저장 순서",
+ obj:"정수가 메모리에 놓이는 바이트 순서를 예측하고, 메모리 덤프를 정수로 되읽는다.",
+ refs:["MBE 01 x86 복습","프로젝트 자료 x86_64.pdf","Dreamhack 시스템 해킹: 컴퓨터 구조"],
+ concept:"x86-64는 <b>리틀 엔디언</b>입니다. 정수의 가장 낮은 자리 바이트(LSB)가 가장 낮은 주소에 저장됩니다. 그래서 0x12345678은 메모리에 78 56 34 12 순서로 놓입니다. 디버거의 바이트 덤프를 읽을 때마다 이 순서를 떠올리세요.",
+ hints:["16진수 2자리가 1바이트입니다. 값을 2자리씩 끊어 보세요.","가장 오른쪽 2자리(LSB)가 가장 낮은 주소로 갑니다.","끊은 바이트를 뒤집은 순서가 메모리 순서입니다."],
+ gen(r,t,sc){
+  const n=t>=3?8:4, b=[]; for(let i=0;i<n;i++) b.push(r.int(0x11,0xfe));
+  const v=b.reduce((acc,x)=>(acc<<8n)|B(x),0n), le=b.slice().reverse(), a0=0x7fffffffe100+r.int(0,15)*0x10;
+  const ty=n===8?"uint64_t":"uint32_t";
+  const qs=[
+   NQ(`주소 ${H(a0)}(가장 낮은 주소)에 저장된 1바이트는? (16진수)`,b[n-1],[[b[0],"ENDIAN"]],`LSB인 ${hx2(b[n-1])}가 가장 낮은 주소에 놓입니다.`,"hex"),
+   {p:`write()가 출력하는 ${n}바이트를 출력 순서대로 적으세요. (예: 78 56 34 12)`,k:"text",a:le.map(hx2).join(" "),m:[[b.map(hx2).join(" "),"ENDIAN"]],why:`메모리 순서 = ${le.map(hx2).join(" ")}`}];
+  let dump="";
+  if(t>=2){ const c=[];for(let i=0;i<4;i++)c.push(r.int(0x11,0xfe)); const val=c.slice().reverse().reduce((acc,x)=>acc*256+x,0), be=c.reduce((acc,x)=>acc*256+x,0);
+    dump=`\n\n// 다른 변수 w(uint32_t)의 메모리 덤프 (낮은 주소부터)\n// ${c.map(hx2).join(" ")}`;
+    qs.push(NQ("덤프된 w를 uint32_t 정수로 읽으면? (16진수)",val,[[be,"ENDIAN"]],`뒤집어 읽어 ${H(val)}`,"hex")); }
+  return {src:`${ty} v = ${H(v)};\n// &v == ${H(a0)}\nwrite(1, &v, sizeof v);   // 메모리에 놓인 순서대로 ${n}바이트 출력${dump}`,
+   viz:bytesV(a0,le.map(()=>"??"))+scN(sc,`값을 바이트로 끊으면 ${b.map(hx2).join(" | ")} (왼쪽 MSB, 오른쪽 LSB)`),qs};
+ }});
+
+lab({id:"F02",ti:"호출 규약: 인자와 반환 레지스터",
+ obj:"System V AMD64 호출 규약에서 인자·반환값·시스템 콜 인자가 어디로 전달되는지 안다.",
+ refs:["MBE 14 x64","re.lab 호출 규약 유형","pwn.college: Assembly Crash Course"],
+ concept:"리눅스 x86-64 함수 호출은 정수 인자를 <code>rdi, rsi, rdx, rcx, r8, r9</code> 순서로, 7번째부터는 스택으로 넘깁니다. 반환값은 <code>rax</code>입니다. 시스템 콜은 4번째 인자만 <code>rcx</code> 대신 <code>r10</code>을 씁니다. syscall 명령이 rcx에 복귀 주소를 저장하기 때문입니다.<br><br><b>이름 풀이</b>: <b>System V</b>는 AT&T의 유닉스 버전(시스템 파이브) 이름이고, 그와 함께 나온 <b>System V ABI</b> 문서가 레지스터 사용·스택 정렬·ELF 형식 같은 '컴파일된 프로그램 사이의 약속'을 정합니다. <b>AMD64</b>는 x86-64의 원래 이름(AMD가 설계)입니다. 리눅스·macOS·FreeBSD가 이 규약을 따르고, 드림핵·pwn.college 문제도 모두 이 기준입니다. Windows는 <b>Microsoft x64</b> 규약(인자 <code>rcx, rdx, r8, r9</code> 4개만 레지스터)을 따로 쓰므로, 리버싱할 때는 OS부터 확인하세요.",
+ hints:["외우는 문장: Di Si Dx Cx 8 9","7번째 인자는 레지스터가 모자라 스택으로 갑니다.","syscall은 rcx를 덮으므로 4번째 인자는 r10."],
+ gen(r,t,sc){
+  const regs=["rdi","rsi","rdx","rcx","r8","r9"], fn=r.pick(["send_packet","copy_block","check_pw","log_event"]);
+  const names=["fd","buf","len","flags","dst","src","mode"], vals=["3","msg","0x40","0","out","in","7"];
+  const na=t===1?3:(t===2?6:7), k=t===3?r.int(4,7):r.int(1,na);
+  const place=i=>i<=6?regs[i-1]:"스택 (call 직전 [rsp])";
+  const pool=[...regs,"스택 (call 직전 [rsp])","rax"].filter(x=>x!==place(k));
+  const wr=r.shuf(pool).slice(0,3).map(x=>[x,"ARGREG"]);
+  const qs=[CH(r,`${fn}의 ${k}번째 인자 <code>${names[k-1]}</code>는 call 직전에 어디에 있나?`,place(k),wr,`${k}번째 인자 → ${place(k)}`),
+   CH(r,`${fn}의 반환값은 어느 레지스터로 돌아오나?`,"rax",[["rdi","ARGREG"],["rbx","ARGREG"],["rsp","OTHER"]],"반환값은 rax")];
+  if(t>=2) qs.push(CH(r,"<code>syscall</code>로 커널을 부를 때 4번째 인자 레지스터는?","r10",[["rcx","ARGREG"],["rdx","ARGREG"],["r8","ARGREG"]],"syscall은 rcx에 복귀 주소, r11에 RFLAGS를 저장"));
+  return {src:`long ${fn}(${names.slice(0,na).map(x=>"long "+x).join(", ")});\n\n${fn}(${vals.slice(0,na).join(", ")});`,
+   viz:tbl(["인자","1","2","3","4","5","6","7+"],[["위치",...(sc?["rdi","rsi","rdx","rcx","r8","r9","스택"]:["?","?","?","?","?","?","?"])]])+scN(sc,"반환값: rax"),qs};
+ }});
+
+lab({id:"F03",ti:"CALL / RET 한 단계씩 따라가기",
+ obj:"call·push·leave·ret이 rsp, rip, 스택 내용을 어떻게 바꾸는지 단계별로 추적한다.",
+ refs:["MBE 01 x86 복습","프로젝트 자료 RE_for_beginners (스택)","re.lab 스택 프레임 유형"],
+ concept:"<code>call f</code>는 <b>다음 명령 주소</b>를 스택에 push(rsp −8)하고 f로 점프합니다. 함수 끝의 <code>leave</code>는 <code>mov rsp, rbp; pop rbp</code>이고, <code>ret</code>은 스택 맨 위 8바이트를 꺼내 rip에 넣습니다(rsp +8). 스택 오버플로우가 위험한 이유는 ret이 꺼내는 그 8바이트가 지역 버퍼 바로 위에 있기 때문입니다.",
+ hints:["push는 rsp를 먼저 8 줄이고 값을 씁니다.","call이 넣는 값은 call 자신이 아니라 다음 명령의 주소입니다.","ret 후 rsp는 call 이전 값으로 돌아옵니다."],
+ gen(r,t,sc){
+  const rsp0=0x7fffffffe000+r.int(2,12)*0x10, rbp0=rsp0+0x30, c=0x401150+r.int(0,40)*2, ret=c+5, fn=0x401196+r.int(0,8)*0x10;
+  const m=x=>sc?H(x):"??";
+  const steps=[
+   {t:`<code>${H(c)}: call vuln</code> 실행 직전`,viz:regsV({rip:H(c),rsp:H(rsp0),rbp:H(rbp0)})+stackV([{a:rsp0,n:"main의 스택 top",v:"…",c:"cur"}])},
+   {t:"call 실행: 다음 명령 주소를 push하고 vuln으로 점프",viz:regsV({rip:m(fn),rsp:m(rsp0-8),rbp:H(rbp0)})+stackV([{a:rsp0,n:"main",v:"…"},{n:"return address",v:m(ret),c:"ret cur"}])},
+   {t:"<code>push rbp</code> 후 <code>mov rbp, rsp</code>",viz:regsV({rsp:m(rsp0-16),rbp:m(rsp0-16)})+stackV([{a:rsp0,n:"main",v:"…"},{n:"return address",v:m(ret),c:"ret"},{n:"saved rbp",v:H(rbp0),c:"cur"}])},
+   {t:"<code>leave</code> = mov rsp, rbp ; pop rbp",viz:regsV({rsp:m(rsp0-8),rbp:H(rbp0)})+stackV([{a:rsp0,n:"main",v:"…"},{n:"return address",v:m(ret),c:"ret cur"}])},
+   {t:"<code>ret</code>: 맨 위 8바이트를 꺼내 rip로",viz:regsV({rip:m(ret),rsp:m(rsp0),rbp:H(rbp0)})+stackV([{a:rsp0,n:"main의 스택 top",v:"…",c:"cur"}])}];
+  return {src:`; main\n  ${H(c)}: call vuln        ; 5바이트 명령\n  ${H(ret)}: mov  eax, 0\n\n; vuln @ ${H(fn)}\n  push rbp\n  mov  rbp, rsp\n  sub  rsp, 0x40\n  ...\n  leave\n  ret`,steps,
+   qs:[NQ("call 실행 직후 rsp는? (16진수)",rsp0-8,[[rsp0+8,"RETPOP"],[rsp0-4,"RETPOP"],[rsp0,"RETPOP"]],`push 1회 → ${H(rsp0)} − 8`,"hex"),
+       NQ("call이 스택에 넣은 값은? (16진수)",ret,[[c,"NEXTIP"],[fn,"NEXTIP"]],`call 다음 명령 주소 ${H(ret)}`,"hex"),
+       NQ("vuln의 ret 실행 직후 rsp는? (16진수)",rsp0,[[rsp0-8,"RETPOP"],[rsp0+8,"RETPOP"],[rsp0-16,"RETPOP"]],"ret이 8바이트를 꺼내므로 call 이전 rsp로 복귀","hex")]};
+ }});
+
+lab({id:"F04",ti:"스택 프레임과 오프셋 계산",
+ obj:"디스어셈블리의 [rbp-X]로부터 버퍼→saved rbp→리턴 주소(→카나리) 거리를 계산한다.",
+ refs:["MBE 04 메모리 손상(목록상)","CS 6265 Tut: 스택","Dreamhack: Stack Buffer Overflow"],
+ concept:"버퍼 크기는 소스의 선언이 아니라 <b>디스어셈블리의 rbp 기준 위치</b>로 판단합니다. 컴파일러가 정렬·다른 지역 변수 때문에 공간을 더 잡기 때문입니다. buf가 [rbp−X]에 있으면 buf→saved rbp는 X바이트, 리턴 주소는 X+8입니다. 카나리는 보통 [rbp−8]에 놓입니다.",
+ hints:["lea rax,[rbp-0x..] 의 16진수를 10진수로 바꾸세요.","saved rbp 자체가 8바이트입니다.","카나리는 [rbp-0x8] → buf에서 X−8."],
+ gen(r,t,sc){
+  const N=r.pick([16,24,32,40,48,64,80,100,128]), pad=t===1?0:r.pick([8,16,24]), can=t===3;
+  const X=Math.ceil(N/8)*8+pad+(can?8:0);
+  const asm=`push rbp\nmov  rbp, rsp\nsub  rsp, ${H(X+16)}\n${can?"mov  rax, QWORD PTR fs:0x28\nmov  QWORD PTR [rbp-0x8], rax\n":""}lea  rax, [rbp-${H(X)}]     ; buf\nmov  rdi, rax\ncall gets`;
+  const rows=[{n:`buf (rbp-${H(X)})`,v:`char[${N}]${pad?" + 여유":""}`,vc:"fill-A"}];
+  if(can) rows.push({n:"canary (rbp-0x8)",v:"랜덤 8B",c:"canary"});
+  rows.push({n:"saved rbp (rbp+0)",v:"8B"},{n:"return address (rbp+8)",v:"8B",c:"ret"});
+  const qs=[NQ("buf 시작부터 saved rbp까지 몇 바이트? (10진수)",X,[[N,"LAYOUT"]],`rbp−${H(X)} → ${X}바이트`),
+    NQ("buf 시작부터 리턴 주소까지 몇 바이트? (10진수)",X+8,[[X,"SFP"],[N,"LAYOUT"],[N+8,"LAYOUT"]],`${X} + 8 = ${X+8}`)];
+  if(can) qs.push(NQ("buf 시작부터 카나리까지 몇 바이트? (10진수)",X-8,[[X,"CANARY"],[N,"LAYOUT"]],`${X} − 8 = ${X-8}`));
+  return {src:`void vuln() {\n    char buf[${N}];${can?"      // -fstack-protector":""}\n    gets(buf);\n}\n\n; 컴파일 결과\n${asm}`,viz:stackV(rows)+scN(sc,`${H(X)} = ${X} (10진수)`),qs};
+ }});
+
+lab({id:"F05",ti:"2의 보수와 16진수",
+ obj:"같은 비트 패턴을 부호 있는/없는 정수로 각각 해석하고 16진수로 표현한다.",
+ refs:["MBE 11 Misc: Integers in C","re.lab 비교·분기 유형"],
+ concept:"n비트 정수는 같은 비트를 두 가지로 읽을 수 있습니다. 부호 없는 값은 그대로, 부호 있는 값은 최상위 비트가 1이면 <b>값 − 2ⁿ</b>입니다. 그래서 8비트 0xff는 255이면서 −1입니다. 정수 버그 대부분은 같은 비트를 서로 다르게 읽을 때 생깁니다.",
+ hints:["최상위 비트가 1인지 먼저 보세요.","부호 있는 값 = 부호 없는 값 − 2ⁿ","−1은 모든 비트가 1입니다."],
+ gen(r,t,sc){
+  const bits=t===1?8:(t===2?16:32), M=2**bits, k=r.int(2,Math.min(M/2-1,t===1?120:30000)), u=M-k;
+  const qs=[NQ(`메모리 값 ${H(u)}를 int${bits}_t로 읽으면? (10진수)`,-k,[[u,"SIGN"],[k,"SIGN"]],`${u} − 2^${bits} = ${-k}`),
+    NQ(`같은 값을 uint${bits}_t로 읽으면? (10진수)`,u,[[-k,"SIGN"],[k,"SIGN"]],`그대로 ${u}`)];
+  if(t>=2) qs.push(NQ(`−1을 int${bits}_t로 저장하면 16진수로?`,M-1,[[1,"SIGN"]],`모든 비트 1 = ${H(M-1)}`,"hex"));
+  return {src:`int${bits}_t  s;\nuint${bits}_t u;\n// 둘 다 메모리 값이 ${H(u)} 이다`,
+   viz:tbl(["비트 수","부호 없는 범위","부호 있는 범위"],[[bits,`0 ~ ${M-1}`,`${-M/2} ~ ${M/2-1}`]])+scN(sc,`2^${bits} = ${M}`),qs};
+ }});
+
+/* ---------- S: 스택 메모리 손상 ---------- */
+lab({id:"S01",ti:"Data-only 오버플로우: 인접 변수",
+ obj:"같은 구조체의 인접 필드가 바뀌는 손상을 이해하고, 카나리가 이를 막지 못하는 이유를 설명한다.",
+ refs:["MBE 11 Misc: Structs","Dreamhack: Stack Buffer Overflow","pwn.college: Memory Errors"],
+ concept:"메모리 손상의 결과가 꼭 흐름 변경일 필요는 없습니다. 권한 플래그·길이 같은 <b>데이터</b>만 바뀌어도 프로그램 논리가 바뀝니다. 스택 카나리는 리턴 주소 앞만 지키고, 컴파일러는 구조체 내부 필드 순서를 바꿀 수 없으므로 이런 손상은 카나리·NX·ASLR로 막히지 않습니다. 근본 대책은 길이 검사입니다.",
+ hints:["name[0]이 1번째 문자입니다.","strcpy는 끝에 NUL(0x00) 1바이트를 더 씁니다.","카나리는 함수 프레임 끝에만 있습니다."],
+ gen(r,t,sc){
+  const N=r.pick([8,12,16,24,32]);
+  const qs=[NQ("is_admin의 첫 바이트에 닿는 것은 입력의 몇 번째 문자인가? (1부터)",N+1,[[N,"FENCE"],[N+4,"LAYOUT"]],`name은 ${N}칸 → ${N+1}번째`),
+    NQ(`입력이 정확히 ${N}글자일 때 strcpy가 쓰는 총 바이트 수는?`,N+1,[[N,"FENCE"]],"문자 N개 + NUL 1개"),
+    CH(r,"스택 카나리가 이 손상을 막을까?","못 막는다: 카나리는 리턴 주소 앞만 지키고 구조체 필드 사이에는 없다",[["막는다: 넘침은 항상 탐지된다","MITIG"],["막는다: 컴파일러가 is_admin을 name 앞으로 옮긴다","MITIG"]],"구조체 필드 순서는 C 표준상 바꿀 수 없습니다.")];
+  if(t>=2) qs.push(CH(r,"가장 안전한 수정은?","snprintf(a.name, sizeof a.name, \"%s\", input);",[["strncpy(a.name, input, strlen(input));","FIX"],["name 배열을 두 배로 늘린다","FIX"],["gets(a.name)으로 바꾼다","FIX"]],"목적지 크기 기준 + NUL 종료 보장"));
+  return {src:`struct account {\n    char name[${N}];\n    int  is_admin;       // 0이면 일반 사용자\n};\n\nvoid login(char *input) {\n    struct account a = { .is_admin = 0 };\n    strcpy(a.name, input);   // 길이 검사 없음\n    if (a.is_admin) grant_admin();\n}`,
+   viz:`<div class="bytes"><div>name[0]<small>+0</small></div><div>…<small></small></div><div>name[${N-1}]<small>+${N-1}</small></div><div class="hl">is_admin<small>+${N}..+${N+3}</small></div></div>`+scN(sc,`구조체 시작에서 is_admin까지 ${N}바이트`),qs};
+ }});
+
+lab({id:"S02",ti:"Off-by-one: 1바이트 경계 초과",
+ obj:"<= 경계 오류로 1바이트가 넘칠 때 어떤 값의 어느 바이트가 바뀌는지 엔디언과 연결해 예측한다.",
+ refs:["MBE 04 메모리 손상(목록상)","Dreamhack: Off-by-one"],
+ concept:"<code>i &lt;= N</code> 같은 경계 실수는 딱 1바이트를 넘칩니다. buf 바로 위에 saved rbp가 있으면 그 <b>최하위 바이트</b>(리틀 엔디언이라 가장 낮은 주소)가 바뀝니다. 호출자가 이 rbp를 복원하면 스택 포인터가 엉뚱한 곳을 가리키게 되어 프로그램이 불안정해집니다. 1바이트도 충분히 위험합니다.",
+ hints:["0부터 N까지는 N+1번입니다.","buf[N]은 buf 바로 위 첫 바이트입니다.","리틀 엔디언: 가장 낮은 주소 = LSB."],
+ gen(r,t,sc){
+  const N=r.pick([16,32,48,64,128]), low=r.int(0x11,0xf7)&~7, rbpv=0x7fffffffe100+low, nv=0x7fffffffe100;
+  const qs=[NQ("루프가 buf에 쓰는 바이트 수는?",N+1,[[N,"FENCE"]],`i = 0..${N} → ${N+1}번`),
+   CH(r,"in[N]이 기록되는 곳은?","saved rbp의 최하위 바이트(LSB)",[["saved rbp의 최상위 바이트(MSB)","ENDIAN"],["리턴 주소의 첫 바이트","LAYOUT"],["아무 데도 쓰이지 않는다","FENCE"]],"buf 바로 위 = saved rbp의 가장 낮은 주소"),
+   NQ(`saved rbp가 ${H(rbpv)}이고 in[N]이 0x00이면 바뀐 값은? (16진수)`,nv,[[rbpv,"ENDIAN"]],`최하위 바이트 ${hx2(low)} → 00`,"hex")];
+  if(t>=2) qs.push(CH(r,"올바른 수정은?",`for (int i = 0; i < ${N}; i++)`,[[`for (int i = 1; i <= ${N}; i++)`,"FENCE"],[`char buf[${N}]를 그대로 두고 카나리를 켠다`,"MITIG"]],"경계는 < N"));
+  return {src:`void copy_name(char *in) {\n    char buf[${N}];          // buf 바로 위에 saved rbp\n    for (int i = 0; i <= ${N}; i++)\n        buf[i] = in[i];\n}`,
+   viz:stackV([{n:`buf[0..${N-1}]`,v:`${N}B`,vc:"fill-A"},{n:"saved rbp",v:H(rbpv),c:"hot"},{n:"return address",v:"8B",c:"ret"}])+scN(sc,`saved rbp 바이트(낮은 주소부터): ${[low,0xe1,0xff,0xff,0xff,0x7f,0,0].map(hx2).join(" ")}`),qs};
+ }});
+
+lab({id:"S03",ti:"Out-of-bounds Read: 음수 인덱스",
+ obj:"배열 인덱스 → 주소 변환(원소 크기 반영)을 계산하고, 상한만 검사한 코드의 허점을 설명한다.",
+ refs:["MBE 11 Misc: Integers","Dreamhack: Out of Bounds"],
+ concept:"<code>arr[i]</code>의 주소는 <b>arr + i × 원소 크기</b>입니다. 상한만 검사하면(i &lt; K) 음수 i는 통과하고 배열 앞쪽 메모리를 읽게 됩니다. 인덱스가 부호 있는 정수라면 하한(0 이상)도 반드시 확인해야 합니다.",
+ hints:["int는 4바이트, long은 8바이트.","거리 ÷ 원소 크기 = 인덱스.","목표가 배열보다 앞이면 인덱스는 음수."],
+ gen(r,t,sc){
+  const K=r.pick([4,8,10,16]), es=t===1?4:r.pick([4,8]), ty=es===4?"int":"long", Bs=0x404060+r.int(0,8)*0x20, mm=r.int(1,4), sec=Bs-es*mm, i=r.int(2,K-1);
+  return {src:`${ty} admin_pin = 4242;      // @ ${H(sec)}\n${ty} arr[${K}];             // @ ${H(Bs)}\n\n${ty} get(int idx) {\n    if (idx >= ${K}) return -1;   // 상한만 검사\n    return arr[idx];\n}`,
+   viz:stackV([{a:sec,n:"admin_pin",v:"비밀",c:"hot"},{a:Bs,n:"arr[0]",v:"…"},{a:Bs+es,n:"arr[1]",v:"…"}])+scN(sc,`원소 크기 ${es}바이트, 거리 = ${Bs-sec}바이트`),
+   qs:[NQ(`arr[${i}]의 주소는? (16진수)`,Bs+i*es,[[Bs+i,"ELEMSZ"]],`${H(Bs)} + ${i}×${es}`,"hex"),
+   NQ("admin_pin이 읽히는 idx 값은? (10진수)",-mm,[[mm,"SIGN"],[-mm*es,"ELEMSZ"],[mm*es,"ELEMSZ"]],`(${H(sec)} − ${H(Bs)}) ÷ ${es} = ${-mm}`),
+   CH(r,"올바른 수정은?",`if (idx < 0 || idx >= ${K}) return -1;`,[[`if (idx > ${K}) return -1;`,"FENCE"],[`if (idx == ${K}) return -1;`,"FIX"],["arr 크기를 늘린다","FIX"]],"하한과 상한 모두 검사")]};
+ }});
+
+lab({id:"S04",ti:"Length Validation: 잘못된 기준의 길이 검사",
+ obj:"길이 검사가 출발지 크기를 기준으로 할 때 목적지가 넘치는 양을 계산하고 올바른 기준을 고른다.",
+ refs:["MBE 11 Misc","Heartbleed(CVE-2014-0160) 사례"],
+ concept:"길이 검사가 있어도 <b>무엇과 비교하느냐</b>가 틀리면 소용없습니다. 복사 길이는 항상 <b>목적지 버퍼 크기</b>를 넘지 않아야 합니다. 길이 필드를 믿고 응답을 만든 Heartbleed는 같은 실수의 읽기(over-read) 버전입니다.",
+ hints:["검사를 통과하는 최댓값부터 구하세요.","넘치는 양 = 복사 길이 − 목적지 크기","검사 기준을 sizeof(dst)로."],
+ gen(r,t,sc){
+  const Sz=r.pick([256,512,1024]), D=r.pick([64,128]);
+  const qs=[NQ("검사를 통과하는 len의 최댓값은?",Sz,[[Sz-1,"FENCE"],[D,"LAYOUT"]],`len > ${Sz}만 거부`),
+   NQ("len이 최댓값일 때 dst를 넘어 쓰는 바이트 수는?",Sz-D,[[Sz,"LAYOUT"],[Sz-D-1,"FENCE"]],`${Sz} − ${D}`),
+   CH(r,"올바른 검사는?","if (p->len > sizeof(dst)) return;",[["if (p->len > sizeof(p->data)) return;","FIX"],["if (p->len < 0) return;","SIGN"],["if (p->len != 0) return;","FIX"]],"목적지 크기 기준")];
+  if(t>=2) qs.push(CH(r,"Heartbleed와 비교하면 이 코드는?","목적지에 '쓰는' over-write 버그 (Heartbleed는 over-read)",[["over-read만 일어난다","MITIG"],["정수 오버플로우다","WRAP"]],""));
+  return {src:`struct packet {\n    uint16_t len;\n    char     data[${Sz}];\n};\n\nvoid handle(struct packet *p) {\n    char dst[${D}];\n    if (p->len > sizeof(p->data)) return;   // 기준이 틀렸다\n    memcpy(dst, p->data, p->len);\n}`,
+   viz:`<div class="bytes"><div>dst<small>${D}B</small></div><div class="rd">넘침?<small>스택 위쪽</small></div></div>`+scN(sc,`sizeof(p->data) = ${Sz}, sizeof(dst) = ${D}`),qs};
+ }});
+
+lab({id:"S05",ti:"초기화되지 않은 스택 변수",
+ obj:"이전 함수가 남긴 스택 값이 초기화되지 않은 지역 변수로 새는 과정을 설명한다.",
+ refs:["MBE 11 Misc: Uninitialized data"],
+ concept:"함수가 끝나도 스택 메모리는 지워지지 않습니다. 같은 깊이에서 호출된 다음 함수의 지역 변수가 <b>초기화되지 않으면</b> 이전 함수가 남긴 값을 그대로 읽습니다. 정보 유출의 흔한 원인이며, 선언과 동시에 초기화하거나 -ftrivial-auto-var-init=zero로 막습니다.",
+ hints:["두 함수의 변수 위치가 같습니다.","login이 끝나도 [rbp-X]의 값은 남아 있습니다.","int tmp = 0;"],
+ gen(r,t,sc){
+  const pin=r.int(1000,9999), X=r.pick([0x14,0x1c,0x24]);
+  return {src:`void login(void) {\n    int pin = ${pin};      // [rbp-${H(X)}]\n    check(pin);\n}\nvoid show(void) {\n    int tmp;              // [rbp-${H(X)}], 초기화 안 함\n    printf("%d\\n", tmp);\n}\nint main(void) {\n    login();\n    show();   // 같은 깊이에서 호출\n}`,
+   viz:stackV([{n:`login: [rbp-${H(X)}] pin`,v:String(pin)},{n:`show: [rbp-${H(X)}] tmp`,v:"?",c:"hot"}])+scN(sc,"두 프레임이 같은 주소 범위를 재사용합니다."),
+   qs:[NQ("show()가 출력할 가능성이 가장 높은 값은? (10진수)",pin,[[0,"UNINIT"]],"login이 남긴 값"),
+    CH(r,"왜 그런가?","스택 메모리는 함수가 끝나도 지워지지 않고 다음 함수가 같은 위치를 재사용하기 때문",[["지역 변수는 항상 0으로 초기화되기 때문","UNINIT"],["printf가 pin을 기억하기 때문","OTHER"]],""),
+    CH(r,"가장 직접적인 수정은?","int tmp = 0; 처럼 선언과 동시에 초기화",[["tmp를 static으로 바꾼다","FIX"],["printf를 puts로 바꾼다","FIX"]],"또는 -ftrivial-auto-var-init=zero")]};
+ }});
+</script>
+<script>
+"use strict";
+/* ---------- I: 정수 버그 ---------- */
+lab({id:"I01",ti:"Integer Overflow: 크기 곱셈의 랩어라운드",
+ obj:"count×size가 자료형 범위를 넘을 때 실제 할당 크기를 계산하고 안전한 검사식을 고른다.",
+ refs:["MBE 11 Misc: Integers in C","CWE-190"],
+ concept:"부호 없는 정수 연산은 범위를 넘으면 2ⁿ으로 나눈 나머지만 남습니다(랩어라운드). <code>malloc(count * size)</code>에서 곱이 넘치면 <b>작은 버퍼</b>가 할당되고, 뒤이은 루프는 원래 개수만큼 써서 힙이 넘칩니다. 곱하기 전에 <code>count &gt; MAX / size</code>로 검사합니다.",
+ hints:["참 곱을 먼저 구하세요.","2ⁿ으로 나눈 나머지가 실제 값입니다.","곱셈 결과로 검사하면 이미 늦습니다."],
+ gen(r,t,sc){
+  const w=t===1?16:32, M=B(2)**B(w); let cnt,sz;
+  if(t===1){ sz=r.pick([128,256,512]); cnt=Math.ceil(65536/sz)+r.int(1,200); } else { sz=r.pick([0x10,0x20,0x100]); cnt=Number(M/B(sz))+r.int(1,0xffff); }
+  const prod=B(cnt)*B(sz), tot=prod%M, k=t===1?"num":"hex", fmt=x=>t===1?String(x):H(x);
+  return {src:`uint${w}_t count = ${fmt(cnt)};   // 사용자 입력\nuint${w}_t size  = ${fmt(sz)};\nuint${w}_t total = count * size;\nchar *p = malloc(total);\nfor (uint${w}_t i = 0; i < count; i++)\n    memcpy(p + i*size, src, size);`,
+   viz:tbl(["값","크기"],[["참 곱 count×size",sc?fmt(prod):"?"],["uint"+w+" 최대",fmt(M-1n)]])+scN(sc,`total = 참 곱 mod 2^${w}`),
+   qs:[NQ(`total의 실제 값은? (${t===1?"10진수":"16진수"})`,tot,[[prod,"WRAP"]],`${fmt(prod)} mod 2^${w} = ${fmt(tot)}`,k),
+    NQ(`루프가 할당 크기를 넘어 쓰는 바이트 수는? (${t===1?"10진수":"16진수"})`,prod-tot,[[prod,"WRAP"],[tot,"WRAP"]],"참 곱 − total",k),
+    CH(r,"곱셈 전에 넣을 안전한 검사는?",`if (size != 0 && count > UINT${w}_MAX / size) return;`,[[`if (count * size > UINT${w}_MAX) return;`,"WRAP"],["if (count < 0) return;","SIGN"],["if (total == 0) return;","WRAP"]],"곱셈 결과는 이미 랩된 값")]};
+ }});
+
+lab({id:"I02",ti:"Signedness: 음수 길이가 검사를 통과할 때",
+ obj:"int 음수가 size_t로 변환될 때의 값을 계산하고 부호 혼용 검사의 허점을 설명한다.",
+ refs:["MBE 11 Misc: Integers","CWE-195"],
+ concept:"<code>if (len &gt; 64)</code>는 int 비교라 음수는 통과합니다. 그런데 memcpy의 길이 인자는 <b>size_t(부호 없음, 64비트)</b>라서 −k는 2⁶⁴−k라는 거대한 수가 됩니다. 비교와 사용의 자료형이 다를 때 생기는 전형적인 버그입니다.",
+ hints:["int 비교에서 −1 > 64는 거짓.","size_t로 바뀌면 2^64 − k.","처음부터 size_t로 받거나 음수 거부."],
+ gen(r,t,sc){
+  const k=t===1?r.int(1,16):r.int(17,4096), sz=B(2)**64n-B(k);
+  return {src:`void copy(char *src) {\n    char buf[64];\n    int len = read_int();        // 사용자가 ${-k} 입력\n    if (len > 64) return;        // int 비교\n    memcpy(buf, src, len);       // size_t로 변환\n}`,
+   viz:tbl(["해석","값"],[["int len",String(-k)],["size_t (64비트)",sc?H(sz):"?"]])+scN(sc,"size_t = 2^64 + len"),
+   qs:[CH(r,`len = ${-k}일 때 검사(len > 64)를 통과하나?`,"통과한다 (음수는 64보다 작다)",[["통과하지 못한다","SIGN"]],"int 비교"),
+    NQ("memcpy가 받는 길이(size_t)는? (16진수)",sz,[[k,"SIGN"],[B(2)**32n-B(k),"TRUNC"]],`2^64 − ${k}`,"hex"),
+    CH(r,"올바른 수정은?","if (len < 0 || len > 64) return;",[["if (len >= 64) return;","FENCE"],["if (len > 63) return;","FENCE"],["memcpy(buf, src, abs(len));","FIX"]],"")]};
+ }});
+
+lab({id:"I03",ti:"Integer Truncation: 작은 자료형으로 잘림",
+ obj:"넓은 정수를 좁은 자료형에 담을 때 남는 값을 계산하고 검사·사용의 자료형 불일치를 찾는다.",
+ refs:["MBE 11 Misc: Integers","CWE-197"],
+ concept:"<code>uint8_t len8 = n;</code>은 n의 <b>하위 8비트</b>만 남깁니다(n mod 256). 검사는 잘린 값으로 하고 복사는 원래 n으로 하면, 300바이트 입력이 '44바이트'로 보여 검사를 통과합니다.",
+ hints:["uint8_t는 n mod 256, uint16_t는 n mod 65536.","검사 변수와 복사 변수를 비교하세요.","복사량은 n 그대로."],
+ gen(r,t,sc){
+  const w=t===3?16:8, M=2**w, kk=r.int(1,60), n=M*r.int(1,3)+kk;
+  return {src:`void store(char *in) {\n    char buf[64];\n    size_t n = strlen(in);         // n = ${n}\n    uint${w}_t len${w} = n;            // 잘림\n    if (len${w} >= 64) return;\n    memcpy(buf, in, n);            // 원래 n 사용\n}`,
+   viz:tbl(["변수","값"],[["n",n],["len"+w,sc?`${n} mod ${M}`:"?"]]),
+   qs:[NQ(`len${w}의 값은? (10진수)`,kk,[[n,"TRUNC"]],`${n} mod ${M} = ${kk}`),
+    CH(r,"검사를 통과하나?","통과한다",[["통과하지 못한다","TRUNC"]],`${kk} < 64`),
+    NQ("memcpy가 실제로 복사하는 바이트 수는?",n,[[kk,"TRUNC"]],"복사는 잘리지 않은 n")]};
+ }});
+
+const FIXBANK=[
+ ["크기 곱셈(count, size는 size_t)","if (size && count > SIZE_MAX / size) return;",["if (count * size > SIZE_MAX) return;","if (count < 0) return;","total = count * size; if (total < count) return;"]],
+ ["부호 있는 인덱스 idx로 arr[N] 접근","if (idx < 0 || idx >= N) return;",["if (idx >= N) return;","if (idx > N) return;","if (idx != N) return;"]],
+ ["문자열 s를 고정 버퍼 d에 복사","snprintf(d, sizeof d, \"%s\", s);",["strcpy(d, s);","strncpy(d, s, strlen(s));","memcpy(d, s, strlen(s));"]],
+ ["사용자 문자열 msg 출력","printf(\"%s\", msg);",["printf(msg);","printf(msg, NULL);","fprintf(stdout, msg);"]],
+ ["포인터 p 해제","free(p); p = NULL;",["free(p);","free(p); free(p);","p = NULL; free(p);"]],
+ ["길이 len(int)만큼 buf[64]에 복사","if (len < 0 || len > (int)sizeof buf) return;",["if (len > 64) return;","if (len >= 0) memcpy(buf, src, len);","if ((unsigned char)len >= 64) return;"]],
+];
+lab({id:"I04",ti:"Secure Fix: 올바른 방어 코드 고르기",
+ obj:"배운 취약 패턴마다 올바른 수정 코드를 식별한다(방어자 관점 전이).",
+ refs:["SEI CERT C Coding Standard","MBE 15 Future of Security"],
+ concept:"취약점 원리를 아는 목적은 <b>고칠 수 있게</b> 되는 것입니다. 각 보기에서 '그럴듯하지만 틀린' 수정이 왜 틀렸는지 설명할 수 있으면 개념을 제대로 이해한 것입니다.",
+ hints:["검사는 위험한 연산 '전에', 넘칠 수 없는 식으로.","부호 있는 값은 하한도.","목적지 크기를 기준으로."],
+ gen(r,t,sc){
+  const items=r.shuf(FIXBANK).slice(0,t);
+  return {src:items.map((it,i)=>`// 상황 ${i+1}: ${it[0]}`).join("\n"),viz:'<div class="note">오답 보기마다 무엇이 문제인지 말로 설명해 보세요.</div>',
+   qs:items.map((it,i)=>CH(r,`상황 ${i+1}(${esc(it[0])})의 올바른 코드는?`,esc(it[1]),it[2].map(x=>[esc(x),"FIX"]),""))};
+ }});
+
+/* ---------- P: 포맷 스트링 ---------- */
+lab({id:"P01",ti:"Format String ① 읽기: 인자 번호 계산",
+ obj:"x86-64에서 %N$p가 어느 레지스터·스택 칸을 가리키는지 계산한다.",
+ refs:["MBE 06 Format Strings","Dreamhack: Format String Bug"],
+ concept:"<code>printf(buf)</code>처럼 사용자 입력을 형식 문자열로 쓰면, 원래 없는 '인자'까지 출력될 수 있습니다. x86-64에서 형식 문자열 자체가 rdi이므로 <b>%1$~%5$는 rsi, rdx, rcx, r8, r9</b>, <b>%6$부터는 스택</b>([rsp], [rsp+8], …)입니다. 방어는 <code>printf(\"%s\", buf)</code>와 -Wformat-security입니다.",
+ hints:["rdi는 형식 문자열 자신이라 번호에서 빠집니다.","%6$p = [rsp]","스택 m번째 칸(0부터) → %(6+m)$p"],
+ gen(r,t,sc){
+  const mm=r.int(0,t===1?3:9), regs=["rsi","rdx","rcx","r8","r9"], j=r.int(1,5);
+  const rows=[]; for(let i=0;i<=Math.max(mm,3);i++) rows.push([`[rsp+${H(i*8)}]`,sc?`%${6+i}$p`:"?",i===mm?'<span class="w">token</span>':"…"]);
+  const qs=[NQ("token이 출력되는 %?$p의 ?는?",6+mm,[[mm,"FMTIDX"],[mm+1,"FMTIDX"],[5+mm,"FMTIDX"],[7+mm,"FMTIDX"]],`6 + ${mm}`),
+   CH(r,"%1$p가 출력하는 값은 어느 레지스터인가?","rsi",[["rdi","ARGREG"],["rax","ARGREG"],["[rsp]","FMTIDX"]],"rdi는 형식 문자열 포인터")];
+  if(t>=2) qs.push(CH(r,`%${j}$p는 어느 레지스터인가?`,regs[j-1],regs.filter((_,i)=>i!==j-1).slice(0,3).map(x=>[x,"ARGREG"]),"rsi, rdx, rcx, r8, r9 순"));
+  qs.push(CH(r,"근본적인 수정은?",'printf("%s", buf);',[["printf(buf, 0);","FIX"],["buf 크기를 늘린다","FIX"],["%p만 필터링한다","FIX"]],"형식 문자열을 상수로"));
+  return {src:`void greet(void) {\n    long token = secret();    // [rsp+${H(mm*8)}] (printf 호출 시점)\n    char buf[64];\n    fgets(buf, sizeof buf, stdin);\n    printf(buf);              // 사용자 입력이 형식 문자열\n}`,viz:tbl(["위치","형식 지정자","내용"],rows),qs};
+ }});
+
+lab({id:"P02",ti:"Format String ② %n의 동작과 방어",
+ obj:"%n이 지금까지 출력한 문자 수를 저장한다는 것을 계산으로 확인하고, 사용자 제어 형식 문자열에서 위험한 이유와 방어를 설명한다.",
+ refs:["MBE 06 Format Strings","glibc _FORTIFY_SOURCE 문서"],
+ concept:"<code>%n</code>은 출력이 아니라 <b>저장</b>입니다. 지금까지 출력된 문자 수를 대응 인자가 가리키는 int에 씁니다. 형식 문자열을 사용자가 제어하면 읽기(P01)를 넘어 메모리 변경까지 가능해지므로, _FORTIFY_SOURCE=2는 쓰기 가능한 메모리에 있는 형식 문자열의 %n을 거부하고 MSVC는 %n을 기본으로 끕니다.",
+ hints:["%5d는 최소 5칸(숫자가 길면 더 길게).","문자 하나하나 세어 보세요.","%n 자신은 아무것도 출력하지 않습니다."],
+ gen(r,t,sc){
+  const pre=r.pick(["ID:","user=","[log] ","No."]), w=r.pick([3,5,8]), v=t===3?r.int(100000,9999999):r.int(1,999), s=r.pick(["kim","seoul","admin"]);
+  const dl=Math.max(w,String(v).length), cnt=pre.length+dl+1+s.length;
+  const qs=[NQ("printf가 끝난 뒤 cnt의 값은?",cnt,[[pre.length+String(v).length+1+s.length,"FMTCNT"],[cnt-1,"FMTCNT"],[cnt+1,"FMTCNT"]],`${pre.length} + ${dl} + 1 + ${s.length} = ${cnt}`),
+   CH(r,"사용자가 형식 문자열을 제어할 때 %n이 특히 위험한 이유는?","출력 개수를 메모리에 '저장'하므로 정보 유출을 넘어 메모리 변경까지 일어날 수 있다",[["%n은 화면을 지운다","OTHER"],["%n은 카나리를 출력한다","FMTIDX"]],"")];
+  if(t>=2) qs.push(CH(r,"%n 악용을 막는 방어는?","_FORTIFY_SOURCE=2: 쓰기 가능한 메모리의 형식 문자열에서 %n 거부",[["NX","MITIG"],["ASLR","MITIG"],["스택 카나리","MITIG"]],"NX/ASLR/카나리는 %n 자체를 막지 않습니다."));
+  return {src:`int cnt;\nint id = ${v};\nprintf("${pre}%${w}d|%s%n", id, "${s}", &cnt);`,
+   viz:'<div class="term">'+esc(pre)+(sc?'<span class="w">'+esc(String(v).padStart(w," ").replace(/ /g,"·"))+"</span>":"…")+"|"+esc(s)+"</div>"+scN(sc,"· 는 폭을 채우는 공백"),qs};
+ }});
+
+/* ---------- M/D: 보호기법 ---------- */
+lab({id:"M01",ti:"NX / DEP: 메모리 실행 권한",
+ obj:"메모리 영역별 r/w/x 권한을 읽고, NX가 막는 것과 못 막는 것을 구분한다.",
+ refs:["MBE 07 DEP & ROP","Dreamhack: NX & ASLR"],
+ concept:"NX(DEP)는 <b>쓰기 가능한 페이지를 실행 불가</b>로 만듭니다(W^X). 그래서 스택·힙의 데이터를 코드로 실행하려 하면 SIGSEGV가 납니다. 하지만 이미 실행 가능한 코드를 재사용하는 기법(ret2libc, ROP)은 NX만으로는 막지 못합니다. 그래서 L4 ↔ M04(섀도 스택) 같은 추가 방어가 필요합니다.",
+ hints:["권한 열의 x를 찾으세요.","스택은 rw-.","NX는 '어디서 실행하느냐'만 봅니다."],
+ gen(r,t,sc){
+  const pb=0x400000, lb=0x7f0000000000+r.int(0x100,0xfff)*0x1000000, sb=0x7ffd00000000+r.int(0x10,0xff)*0x10000;
+  const maps=[[H(pb),"r--p","ELF 헤더"],[H(pb+0x1000),sc?'<span class="w">r-xp</span>':"r-xp",".text"],[H(pb+0x3000),"rw-p",".data/.bss"],[H(lb),"r-xp","libc .text"],[H(sb),"rw-p","[stack]"]];
+  const qs=[CH(r,"스택 buf의 내용으로 실행 흐름이 넘어가면?","SIGSEGV: 스택 페이지에 실행(x) 권한이 없다",[["정상 실행된다","PERM"],["카나리가 탐지한다","MITIG"]],"[stack]은 rw-p"),
+   CH(r,"NX가 켜져 있어도 막지 못하는 것은?","이미 실행 가능한 코드를 재사용하는 기법(ret2libc/ROP)",[["스택 데이터를 코드로 실행","PERM"],["힙 데이터를 코드로 실행","PERM"]],"→ L4, M04")];
+  if(t>=2) qs.push(CH(r,"W^X 원칙의 뜻은?","한 페이지는 쓰기와 실행을 동시에 허용하지 않는다",[["모든 페이지는 쓰기 금지","PERM"],["실행 파일은 암호화한다","OTHER"]],"JIT 엔진은 별도 처리"));
+  return {src:"$ cat /proc/<pid>/maps   (요약)",viz:tbl(["시작 주소","권한","영역"],maps)+scN(sc,"r=읽기 w=쓰기 x=실행"),qs};
+ }});
+
+lab({id:"M03",ti:"스택 카나리의 내부 구조",
+ obj:"카나리의 저장 위치·형태(최하위 NUL)·fork에서의 성질을 설명하고 Lv2와 연결한다.",
+ refs:["MBE 11 Misc: Stack Cookies","Dreamhack: Stack Canary"],
+ concept:"카나리 원본은 TLS(<code>fs:0x28</code>)에 있고 함수 시작 시 [rbp−8]로 복사, 끝날 때 비교합니다. 최하위 바이트가 <b>0x00</b>이라 문자열 함수가 카나리를 이어서 출력·복사하기 어렵습니다. fork()만 하는 서버의 자식은 부모와 <b>같은 카나리</b>를 가집니다. 카나리는 '값을 모르면 못 넘는다'는 방어라서 값이 유출되면(Lv2) 무력화됩니다.",
+ hints:["리틀 엔디언: 최하위 바이트가 가장 낮은 주소.","NUL에서 멈추는 함수들을 떠올리세요.","fork는 메모리를 복사합니다."],
+ gen(r,t,sc){
+  const c=[0];for(let i=0;i<7;i++)c.push(r.int(0x11,0xfe)); const val=c.slice().reverse().reduce((a,x)=>(a<<8n)|B(x),0n), a0=0x7ffe3b20a1f8;
+  const qs=[NQ(`카나리 값이 ${H(val)}일 때, 메모리에서 가장 낮은 주소의 바이트는? (16진수)`,0,[[c[7],"ENDIAN"]],"최하위 바이트 00","hex"),
+   CH(r,"최하위 바이트를 0x00으로 두는 이유는?","문자열 함수가 NUL에서 멈춰 카나리를 이어서 복사·출력하기 어렵게",[["계산 속도를 높이려고","OTHER"],["엔디언 변환을 피하려고","ENDIAN"]],""),
+   CH(r,"exec 없이 fork()만 하는 서버에서 자식의 카나리는?","부모와 같다 (메모리가 복사됨)",[["fork마다 새로 랜덤","MITIG"],["항상 0","MITIG"]],"그래서 fork 서버는 카나리 재생성 같은 추가 대책이 연구됩니다.")];
+  if(t>=2) qs.push(CH(r,"카나리 원본이 저장된 곳은?","TLS (fs:0x28)",[[".data 섹션의 전역 변수","LAYOUT"],["리턴 주소 바로 위","CANARY"]],""));
+  if(t>=3) qs.push(CH(r,"-fstack-protector의 지역 변수 재배치 방식은?","배열을 카나리 쪽(높은 주소)에 두어 스칼라 변수가 배열 넘침에 덮이지 않게",[["모든 변수를 힙으로 옮긴다","LAYOUT"],["배열을 가장 낮은 주소에 둔다","LAYOUT"]],"단, 구조체 내부는 재배치 불가(S01)"));
+  return {src:`mov  rax, QWORD PTR fs:0x28   ; 원본\nmov  QWORD PTR [rbp-0x8], rax ; 복사\n...\nmov  rax, QWORD PTR [rbp-0x8]\nsub  rax, QWORD PTR fs:0x28   ; 비교\njne  __stack_chk_fail`,
+   viz:bytesV(a0,c.map(x=>sc?hx2(x):"??"),["hl"])+scN(sc,"첫 칸이 최하위 바이트"),qs};
+ }});
+
+lab({id:"M02",ti:"ASLR 매핑과 베이스 계산",
+ obj:"ASLR이 바꾸는 것과 바꾸지 않는 것(페이지 하위 12비트, 상대 오프셋)을 구분하고 베이스를 계산한다.",
+ refs:["MBE 09 ASLR","Dreamhack: NX & ASLR"],
+ concept:"ASLR은 스택·힙·라이브러리(PIE면 바이너리도)의 <b>시작 주소</b>를 페이지(4KB) 단위로 바꿉니다. 그래서 주소의 <b>하위 12비트(16진수 3자리)는 실행마다 같고</b>, 같은 라이브러리 안의 상대 거리도 같습니다. 그래서 주소 하나의 노출이 전체 배치 노출로 이어집니다. 계산한 베이스의 끝 3자리가 000이 아니면 계산이 틀린 것입니다.",
+ hints:["두 실행의 주소 끝 3자리를 비교하세요.","base = 주소 − 오프셋","베이스는 페이지 정렬 → 끝이 000."],
+ gen(r,t,sc){
+  const off=0x80000+r.int(0x100,0xfff)*0x10, b1=0x7f0000000000+r.int(0x100000,0xffffff)*0x1000, b2=0x7f0000000000+r.int(0x100000,0xffffff)*0x1000;
+  const qs=[CH(r,"두 실행에서 puts 주소가 항상 같은 부분은?","하위 12비트 (16진수 끝 3자리)",[["하위 8비트만","PAGE"],["상위 12비트","PAGE"],["같은 부분이 없다","PAGE"]],`둘 다 끝이 ${(off&0xfff).toString(16).padStart(3,"0")}`),
+   NQ(`실행 2의 puts = ${H(b2+off)}. libc 베이스는? (16진수)`,b2,[[b2+2*off,"BASE"],[off,"BASE"],[b2+off,"BASE"]],`${H(b2+off)} − ${H(off)}`,"hex")];
+  if(t>=2) qs.push(CH(r,"PIE가 꺼진 바이너리에서 ASLR이 켜져 있어도 고정인 것은?","바이너리 자신의 .text·.got 주소",[["스택 주소","MITIG"],["힙 주소","MITIG"],["libc 주소","MITIG"]],"→ L3 PIE"));
+  return {src:`// libc 안에서 puts의 오프셋 = ${H(off)} (고정)\n실행 1: puts @ ${H(b1+off)}\n실행 2: puts @ ${H(b2+off)}`,
+   viz:tbl(["","libc 베이스","puts"],[["실행 1",sc?H(b1):"?",H(b1+off)],["실행 2","?",H(b2+off)]])+scN(sc,"베이스는 0x1000의 배수"),qs};
+ }});
+
+lab({id:"D01",ti:"GOT / PLT: 지연 바인딩 따라가기",
+ obj:"외부 함수 첫 호출 시 PLT→GOT→resolver→GOT 갱신 흐름을 추적한다.",
+ refs:["MBE 07 DEP & ROP","Dreamhack: PIE & RELRO"],
+ concept:"동적 링크된 프로그램은 <code>puts@plt</code>를 거쳐 <b>GOT</b>에 적힌 주소로 점프합니다. 지연 바인딩에서는 첫 호출 때 GOT에 PLT 내부 주소(plt+6)가 들어 있어 resolver로 가고, resolver가 진짜 libc 주소를 GOT에 적습니다. 두 번째부터는 바로 libc로 갑니다. 실행 중 GOT가 쓰기 가능하다는 점이 D02 RELRO의 출발점입니다.",
+ hints:["첫 호출 전 GOT는 PLT 쪽을 가리킵니다.","resolver가 GOT를 고쳐 씁니다.","libc 주소 = 베이스 + 오프셋."],
+ gen(r,t,sc){
+  const plt=0x401030, got=0x404018, lb=0x7f0000000000+r.int(0x100000,0xffffff)*0x1000, off=0x80000+r.int(0x100,0xfff)*0x10, real=lb+off, m=x=>sc?H(x):"??";
+  const steps=[
+   {t:"<code>call puts@plt</code> (첫 호출)",viz:regsV({"GOT[puts]":H(plt+6)})},
+   {t:`puts@plt: <code>jmp [${H(got)}]</code> → GOT 값으로 점프`,viz:regsV({"GOT[puts]":H(plt+6),rip:H(plt+6)})},
+   {t:"plt+6: 재배치 번호 push → resolver(_dl_runtime_resolve)",viz:regsV({"GOT[puts]":H(plt+6)})},
+   {t:"resolver가 libc에서 puts를 찾아 GOT에 기록",viz:regsV({"GOT[puts]":m(real)})},
+   {t:"두 번째 호출: <code>jmp [GOT]</code> → 바로 libc puts",viz:regsV({"GOT[puts]":m(real),rip:m(real)})}];
+  const qs=[CH(r,"첫 호출 전 GOT[puts]에 들어 있는 값은?",`puts@plt+6 (${H(plt+6)})`,[["libc의 puts 주소","LAZY"],["0","LAZY"],["GOT 자신의 주소","LAZY"]],"지연 바인딩"),
+   NQ(`libc 베이스 ${H(lb)}, puts 오프셋 ${H(off)}일 때 첫 호출 뒤 GOT[puts]는? (16진수)`,real,[[off,"BASE"],[plt+6,"LAZY"]],`${H(lb)} + ${H(off)}`,"hex")];
+  if(t>=2) qs.push(CH(r,"-z now(Full RELRO)로 빌드하면 첫 호출 전 GOT[puts]는?","이미 libc puts 주소 (로드 시 모두 해석)",[["puts@plt+6","LAZY"],["0","LAZY"]],"그리고 GOT는 읽기 전용 → D02"));
+  return {src:`puts@plt (${H(plt)}):\n  jmp  QWORD PTR [${H(got)}]   ; GOT[puts]\n  push 0x0\n  jmp  PLT0                   ; → resolver`,steps,qs};
+ }});
+
+const RELRO_BANK=[
+ ["Partial RELRO에서 실행 중 .got.plt에 쓸 수 있나?","쓸 수 있다",[["쓸 수 없다","MITIG"]],"지연 바인딩을 위해 열어 둠"],
+ ["Full RELRO에서 실행 중 .got.plt에 쓸 수 있나?","쓸 수 없다 (로드 후 읽기 전용)",[["쓸 수 있다","MITIG"]],"BIND_NOW 후 mprotect"],
+ ["Partial RELRO가 읽기 전용으로 만드는 것은?",".init_array·.fini_array·.dynamic·.got 등 (.got.plt 제외)",[[".got.plt를 포함한 모든 GOT","MITIG"],["스택","PERM"]],""],
+ ["Full RELRO의 대가는?","시작 시 모든 심볼을 즉시 바인딩해 로딩이 느려진다",[["실행 중 모든 호출이 느려진다","MITIG"],["ASLR이 꺼진다","MITIG"]],""],
+ ["RELRO가 보호하지 않는 것은?","리턴 주소·힙 객체의 함수 포인터 같은 다른 쓰기 가능한 데이터",[["없다: 모든 메모리 손상을 막는다","MITIG"],["GOT","MITIG"]],"RELRO는 재배치 데이터만 보호"]];
+lab({id:"D02",ti:"RELRO: GOT 쓰기 보호",
+ obj:"No/Partial/Full RELRO에서 어떤 섹션이 쓰기 가능한지 구분한다.",
+ refs:["Dreamhack: PIE & RELRO","MBE 08 Secure Systems"],
+ concept:"RELRO는 재배치가 끝난 데이터를 <b>읽기 전용</b>으로 바꿉니다. Partial(기본)은 .got.plt를 지연 바인딩용으로 열어 두고, Full은 시작 시 전부 바인딩한 뒤 GOT까지 잠급니다. D01의 '실행 중 GOT 갱신'과 짝지어 기억하세요.",
+ hints:["Partial = .got.plt는 열려 있음","Full = BIND_NOW + GOT 잠금","보호 대상은 재배치 데이터뿐"],
+ gen(r,t,sc){
+  const items=r.shuf(RELRO_BANK).slice(0,t+1);
+  const rows=[["No RELRO","쓰기 가능","쓰기 가능"],["Partial",sc?"읽기 전용":"?",sc?"쓰기 가능":"?"],["Full",sc?"읽기 전용":"?",sc?"읽기 전용":"?"]];
+  return {src:"$ checksec ./vuln\n    RELRO:    ???\n$ readelf -S ./vuln | grep got\n  .got      .got.plt",viz:tbl(["모드",".got/.init_array 등",".got.plt"],rows),
+   qs:items.map(it=>CH(r,it[0],it[1],it[2],it[3]))};
+ }});
+
+const MITQ=[
+ ["스택 카나리가 탐지하는 것은?","함수 리턴 직전, 카나리 칸 값이 바뀌었는지",[["모든 메모리 쓰기","MITIG"],["힙 넘침","MITIG"],["형식 문자열 사용","MITIG"]]],
+ ["NX가 막는 것은?","쓰기 가능한 메모리(스택·힙)의 실행",[["리턴 주소 변경","MITIG"],["주소 노출","MITIG"],["GOT 쓰기","MITIG"]]],
+ ["ASLR/PIE가 어렵게 만드는 것은?","공격자의 주소 예측",[["버퍼 넘침 자체","MITIG"],["GOT 쓰기","MITIG"],["형식 문자열 사용","MITIG"]]],
+ ["Full RELRO가 막는 것은?","실행 중 GOT 수정",[["스택 넘침","MITIG"],["힙 해제 후 사용","MITIG"],["주소 노출","MITIG"]]],
+ ["구조체 안 인접 필드 손상(S01)을 막는 것은?","네 가지 모두 못 막음 → 길이 검사가 필요",[["카나리","MITIG"],["NX","MITIG"],["PIE","MITIG"]]],
+ ["주소 노출(정보 유출) 버그가 있으면 약해지는 것은?","ASLR/PIE와 카나리처럼 '값을 모르게' 하는 방어",[["NX","MITIG"],["Full RELRO","MITIG"]]],
+ ["Partial RELRO + PIE off 바이너리에서 GOT 주소는?","고정 주소 (실행마다 같음)",[["실행마다 랜덤","MITIG"],["읽기 전용","MITIG"]]]];
+lab({id:"M05",ti:"checksec 읽기: 보호 기법 매트릭스",
+ obj:"checksec 결과를 읽고 각 보호 기법이 막는 단계와 막지 못하는 단계를 판단한다.",
+ refs:["Dreamhack 시스템 해킹 로드맵","MBE 08 Secure Systems"],
+ concept:"보호 기법은 각자 <b>특정 단계</b>만 막습니다. 카나리는 리턴 주소 칸의 변경 탐지, NX는 쓰기 가능 메모리 실행, ASLR/PIE는 주소 예측, RELRO는 GOT 쓰기. 어떤 것도 '버그 자체'를 없애지 못하므로 data-only 손상처럼 아무것도 막지 못하는 경우도 있습니다. 결국 근본 방어는 안전한 코드(I04)입니다.",
+ hints:["각 기법이 '무엇을 확인하는지' 한 문장으로 말해 보세요.","값을 숨기는 방어는 유출에 약합니다.","data-only는 주소도 실행 권한도 필요 없습니다."],
+ gen(r,t,sc){
+  const c={canary:r.f()<.5,nx:r.f()<.7,pie:r.f()<.5,relro:r.f()<.5?"Full":"Partial"};
+  const items=r.shuf(MITQ).slice(0,t+1);
+  return {src:`$ checksec ./target\n    RELRO:    ${c.relro} RELRO\n    Stack:    ${c.canary?"Canary found":"No canary found"}\n    NX:       ${c.nx?"NX enabled":"NX disabled"}\n    PIE:      ${c.pie?"PIE enabled":"No PIE (0x400000)"}`,
+   viz:'<div class="checksec">'+[["Canary",c.canary],["NX",c.nx],["PIE",c.pie]].map(([k,v])=>`<span class="${v?"on":"off"}">${k}: ${v?"on":"off"}</span>`).join("")+`<span class="${c.relro==="Full"?"on":""}">RELRO: ${c.relro}</span></div>`+scN(sc,"빨강 = 켜진 보호 기법"),
+   qs:[CH(r,"이 바이너리에서 실행 중 GOT를 수정할 수 있나?",c.relro==="Full"?"없다 (Full RELRO)":"있다 (Partial RELRO)",[[c.relro==="Full"?"있다":"없다","MITIG"]],"RELRO 줄을 보세요"),
+     ...items.map(it=>CH(r,it[0],it[1],it[2],""))]};
+ }});
+</script>
+<script>
+"use strict";
+/* ---------- R: 제어 흐름 보호 ---------- */
+lab({id:"M04",ti:"Shadow Stack (Intel CET): 복귀 주소 이중 확인",
+ obj:"섀도 스택이 call/ret에서 복귀 주소를 어떻게 비교하는지 추적하고, 막는 공격과 못 막는 공격을 구분한다.",
+ refs:["MBE 15 Future of Security","Intel CET 사양 (SHSTK/IBT)"],
+ concept:"섀도 스택은 call 때 복귀 주소를 <b>일반 스택과 별도의 보호된 스택에 동시에</b> 저장하고, ret 때 두 값을 비교합니다. 다르면 제어 보호 예외(#CP)로 종료합니다. 그래서 리턴 주소를 바꾸는 공격(L1, L4)은 막지만, 간접 jmp/call을 쓰는 흐름 변경은 IBT(ENDBR64)가, 데이터만 바꾸는 손상(S01)은 어느 쪽도 막지 못합니다.",
+ hints:["call: 두 스택 모두에 push","ret: 두 값을 비교","후방(ret) 보호 = 섀도 스택, 전방(간접 call/jmp) 보호 = IBT"],
+ gen(r,t,sc){
+  const ret=0x401200+r.int(0,0x80)*2, bad=0x4011b6;
+  const steps=[
+   {t:"<code>call vuln</code>: 복귀 주소를 두 스택에 저장",viz:tbl(["","일반 스택","섀도 스택"],[["복귀 주소",H(ret),H(ret)]])},
+   {t:"vuln 안에서 버퍼 넘침이 일반 스택의 복귀 주소를 바꿈",viz:tbl(["","일반 스택","섀도 스택"],[["복귀 주소",`<span class="bad">${H(bad)}</span>`,H(ret)]])+'<div class="note">섀도 스택 페이지는 일반 mov 명령으로 쓸 수 없습니다.</div>'},
+   {t:"<code>ret</code>: 두 값을 비교",viz:tbl(["","일반 스택","섀도 스택","결과"],[["복귀 주소",H(bad),H(ret),sc?'<span class="bad">불일치 → #CP</span>':"?"]])}];
+  const qs=[CH(r,"ret에서 두 값이 다르면?","제어 보호 예외(#CP)로 프로세스가 종료된다",[["일반 스택 값으로 정상 복귀","MITIG"],["섀도 스택 값을 일반 스택에 복사하고 계속","MITIG"]],""),
+   CH(r,"섀도 스택만으로 막지 못하는 것은?","간접 jmp/call을 이용한 흐름 변경 (→ IBT 필요)",[["리턴 주소를 바꾸는 ret2win","MITIG"],["ret 기반 코드 재사용","MITIG"]],"전방 엣지 보호는 IBT"),
+   CH(r,"S01(구조체 인접 필드 손상)은 섀도 스택이 막을까?","못 막는다: 제어 흐름이 바뀌지 않는 data-only 손상",[["막는다","MITIG"]],"")];
+  if(t>=2) qs.push(CH(r,"IBT가 켜진 바이너리의 간접 호출 대상 함수 첫 명령은?","endbr64",[["nop","OTHER"],["push rbp","LAYOUT"],["ret","RETPOP"]],"endbr64가 없는 곳으로 간접 점프하면 #CP"));
+  return {src:"$ readelf -n ./vuln | grep -i feature\n  Properties: x86 feature: IBT, SHSTK\n\nvoid vuln() {\n    char buf[64];\n    gets(buf);\n}",steps,qs};
+ }});
+
+lab({id:"C01",ti:"CFI: 전방·후방 제어 흐름 무결성",
+ obj:"제어 흐름 전이를 전방(간접 call/jmp)·후방(ret)으로 나누고, 각 방어(CFI, IBT, 섀도 스택, PAC)를 대응시킨다.",
+ refs:["MBE 15 Future of Security","Clang CFI 문서","ARM PAC"],
+ concept:"제어 흐름 무결성(CFI)은 '프로그램이 원래 갈 수 있는 곳으로만 간다'를 강제합니다. <b>후방 엣지</b>(ret)는 섀도 스택·ARM PAC(복귀 주소에 서명)으로, <b>전방 엣지</b>(함수 포인터·가상 함수 호출)는 Clang CFI·Intel IBT·Windows CFG로 지킵니다. 어느 것도 데이터만 바꾸는 손상은 막지 못합니다.",
+ hints:["ret = 후방, 간접 call/jmp = 전방","PAC는 포인터 상위 비트에 서명을 넣습니다.","CFG/CFI는 허용된 대상 목록을 검사합니다."],
+ gen(r,t,sc){
+  const bank=[
+   ["함수 포인터 호출(call rax)을 보호하는 것은?","전방 엣지 CFI (Clang CFI, Intel IBT, Windows CFG)",[["섀도 스택","MITIG"],["스택 카나리","MITIG"]]],
+   ["ret 명령을 보호하는 것은?","후방 엣지 보호 (섀도 스택, ARM PAC)",[["Clang CFI 타입 검사","MITIG"],["NX","MITIG"]]],
+   ["ARM PAC의 원리는?","포인터의 사용하지 않는 상위 비트에 암호학적 서명을 넣고 사용 전에 검증",[["포인터를 0으로 초기화","MITIG"],["스택을 실행 불가로","PERM"]]],
+   ["C++ 가상 함수 호출이 엉뚱한 vtable을 쓰지 않게 하는 것은?","전방 엣지 CFI의 vtable 검증",[["섀도 스택","MITIG"],["ASLR","MITIG"]]],
+   ["CFI가 막지 못하는 것은?","제어 흐름을 바꾸지 않는 데이터 손상(권한 플래그 변경 등)",[["리턴 주소 변경","MITIG"],["함수 포인터 변경","MITIG"]]]];
+  const items=r.shuf(bank).slice(0,t+1);
+  return {src:"// 제어 흐름 전이의 종류\ncall func        // 직접: 컴파일 시 대상 고정\ncall rax         // 간접(전방): 실행 중 대상 결정\nret              // 후방: 스택의 복귀 주소로",
+   viz:tbl(["전이","예","대표 방어"],[["전방","함수 포인터, 가상 함수",sc?"CFI, IBT, CFG":"?"],["후방","ret",sc?"섀도 스택, PAC":"?"]]),
+   qs:items.map(it=>CH(r,it[0],it[1],it[2],""))};
+ }});
+
+/* ---------- H: 힙과 객체 수명 ---------- */
+lab({id:"H01",ti:"malloc 청크 크기와 헤더",
+ obj:"glibc(64비트)에서 요청 크기 → 청크 크기, size 필드 값, 실제 사용 가능 크기를 계산한다.",
+ refs:["MBE 10 Heap Exploitation","glibc malloc.c (request2size)","pwn.college: Dynamic Allocator Misuse"],
+ concept:"malloc(n)은 사용자 데이터 앞에 8바이트 size 필드를 둔 <b>청크</b>를 돌려줍니다. 청크 크기 = (n + 8)을 16의 배수로 올림, 최소 0x20입니다. size 필드의 최하위 비트는 PREV_INUSE 플래그(이전 청크 사용 중)라서 화면에는 크기+1로 보이곤 합니다. 다음 청크의 prev_size 칸까지 쓸 수 있어 실제 사용 가능 크기는 청크 크기 − 8입니다.",
+ hints:["(n + 8 + 15) & ~15","최소 청크 크기는 0x20","PREV_INUSE = 1"],
+ gen(r,t,sc){
+  const n=t===1?r.pick([1,8,24,25,40]):r.int(1,t===2?200:1000), cs=chunk(n);
+  const qs=[NQ(`malloc(${n})의 청크 크기는? (16진수)`,cs,[[(n+15)&~15,"CHUNK"],[n,"CHUNK"],[cs+16,"CHUNK"]],`(${n}+8)을 16단위로 올림 → ${H(cs)}`,"hex"),
+   NQ("이전 청크가 사용 중일 때 size 필드에 보이는 값은? (16진수)",cs|1,[[cs,"CHUNK"]],`${H(cs)} | PREV_INUSE(1)`,"hex")];
+  if(t>=2) qs.push(NQ("malloc_usable_size()가 돌려줄 값은? (10진수)",cs-8,[[cs-16,"CHUNK"],[n,"CHUNK"],[cs,"CHUNK"]],`${cs} − 8`));
+  return {src:`char *p = malloc(${n});\n\n// 청크 구조 (64비트 glibc)\n// [prev_size 8B][size 8B | 플래그][사용자 데이터 ...]\n//                              ^ p`,
+   viz:'<div class="bytes"><div>prev_size<small>-0x10</small></div><div class="hl">size<small>-0x8</small></div><div>data<small>p</small></div><div>…</div></div>'+scN(sc,`(${n} + 8) = ${n+8} → 16의 배수로 올림`),qs};
+ }});
+
+lab({id:"H02",ti:"tcache: 해제 순서와 재할당",
+ obj:"같은 크기의 free/malloc 순서로부터 다음 malloc이 어느 청크를 돌려줄지 예측한다(LIFO).",
+ refs:["MBE 10 Heap","glibc 2.26+ tcache","Dreamhack: Memory Corruption (힙)"],
+ concept:"glibc 2.26부터 작은 청크는 크기별 <b>tcache</b> 목록에 들어갑니다. 이 목록은 <b>LIFO(후입선출)</b>라서 가장 마지막에 free한 청크가 다음 같은 크기 malloc에서 먼저 나옵니다. 크기가 다른 청크는 다른 목록이라 섞이지 않습니다. 이 성질 때문에 '해제된 메모리를 다른 객체가 곧바로 재사용'하는 일이 흔합니다(H03).",
+ hints:["free = 목록 맨 앞에 넣기","malloc = 목록 맨 앞에서 꺼내기","크기가 다르면 다른 목록"],
+ gen(r,t,sc){
+  const names=["a","b","c","d"], two=t>=2;
+  const size={a:24,b:24,c:two?56:24,d:two?56:24};
+  const ops=[]; names.forEach(v=>ops.push(["m",v]));
+  const fr=r.shuf(names).slice(0,t===1?2:3); fr.forEach(v=>ops.push(["f",v]));
+  const bins={}; const binOf=v=>chunk(size[v]);
+  const steps=[]; const snap=d=>steps.push({t:d,viz:tbl(["tcache 목록","내용 (맨 앞 → 뒤)"],Object.keys(bins).length?Object.entries(bins).map(([k,l])=>[H(+k),l.length?l.join(" → "):"(비어 있음)"]):[["-","(비어 있음)"]])});
+  ops.forEach(([o,v])=>{ if(o==="f"){ (bins[binOf(v)]=bins[binOf(v)]||[]).unshift(v); snap(`<code>free(${v})</code>`);} else snap(`<code>${v} = malloc(${size[v]})</code>`); });
+  const target=r.pick(fr), tb=binOf(target), sz=size[target];
+  const list=bins[tb]; const got=list[0]; const firstFreed=fr.filter(v=>binOf(v)===tb)[0];
+  const others=names.filter(v=>v!==got);
+  const wr=others.slice(0,2).map(v=>[`${v}의 옛 주소`,v===firstFreed?"LIFO":"OTHER"]); wr.push(["새 청크 (top에서 분할)","LIFO"]);
+  return {src:ops.map(([o,v])=>o==="m"?`${v} = malloc(${size[v]});`:`free(${v});`).join("\n")+`\nx = malloc(${sz});   // ← ?`,steps,
+   qs:[CH(r,`x = malloc(${sz})가 돌려주는 메모리는?`,`${got}의 옛 주소`,wr,`tcache[${H(tb)}]의 맨 앞 = 마지막에 free한 ${got}`),
+    NQ(`x 할당 뒤 tcache[${H(tb)}]에 남은 청크 수는?`,list.length-1,[[list.length,"LIFO"]],"하나를 꺼냈으므로 −1")]};
+ }});
+
+lab({id:"H03",ti:"Use-After-Free: 해제된 포인터의 위험",
+ obj:"해제 후에도 남은 포인터(dangling pointer)가 새 객체와 같은 메모리를 가리키게 되는 과정을 설명하고 수정 방법을 고른다.",
+ refs:["MBE 10 Heap: Use After Free","Dreamhack: Use After Free","CWE-416"],
+ concept:"free(p)는 메모리를 할당자에 돌려줄 뿐 p 값을 지우지 않습니다. 같은 크기의 새 객체가 할당되면(H02) <b>두 포인터가 같은 메모리</b>를 가리키고, 옛 포인터로 읽거나 쓰면 새 객체의 내용을 건드리게 됩니다. 옛 객체가 함수 포인터를 가졌다면 제어 흐름까지 영향을 받습니다. free 직후 포인터를 NULL로 만들고 객체 수명을 한곳에서 관리하는 것이 기본 대책입니다.",
+ hints:["free는 포인터 변수를 바꾸지 않습니다.","같은 크기 → 같은 tcache 목록","크기가 다르면 다른 청크"],
+ gen(r,t,sc){
+  const ns=r.pick([16,24,40]), same=t<3||r.f()<.5, ms=same?ns+8:ns+8+0x20;
+  const steps=[
+   {t:"<code>s = malloc(sizeof(struct session))</code>",viz:tbl(["포인터","가리키는 청크"],[["s","청크 A (사용 중)"]])},
+   {t:"<code>free(s)</code> — s는 그대로 남음",viz:tbl(["포인터","가리키는 청크"],[["s",'청크 A <span class="bad">(해제됨)</span>']])},
+   {t:`<code>m = malloc(sizeof(struct memo))</code> (${ms}바이트)`,viz:tbl(["포인터","가리키는 청크"],[["s",'청크 A <span class="bad">(해제됨)</span>'],["m",sc?(same?'<span class="w">청크 A (재사용)</span>':"청크 B (다른 크기)"):"?"]])}];
+  const qs=[CH(r,"m은 s와 같은 메모리를 가리키나?",same?"그렇다: 같은 크기 목록에서 방금 해제된 청크가 재사용된다":"아니다: 청크 크기가 달라 다른 tcache 목록을 쓴다",[[same?"아니다: malloc은 항상 새 메모리를 준다":"그렇다: 해제된 청크는 무조건 재사용된다",same?"STALE":"LIFO"]],`청크 크기 ${H(chunk(ns+8))} vs ${H(chunk(ms))}`),
+   CH(r,"free(s) 직후 s 변수의 값은?","해제 전과 같은 주소 (자동으로 NULL이 되지 않음)",[["NULL","STALE"],["새로 할당된 주소","STALE"]],""),
+   CH(r,"가장 기본적인 수정은?","free(s); s = NULL; 그리고 객체 수명을 한곳에서 관리",[["free를 두 번 호출해 확실히 해제","FIX"],["free하지 않는다(메모리 누수 허용)","FIX"]],"참조 카운팅·스마트 포인터·Rust 소유권도 같은 문제를 다룹니다.")];
+  return {src:`struct session { char name[${ns}]; void (*on_exit)(void); };  // ${ns+8}B\nstruct memo    { char text[${ms}]; };                        // ${ms}B\n\nstruct session *s = malloc(sizeof *s);\nfree(s);                    // s를 NULL로 만들지 않음\nstruct memo *m = malloc(sizeof *m);\nfgets(m->text, sizeof m->text, stdin);\ns->on_exit();               // 해제된 객체 사용!`,steps,qs};
+ }});
+
+lab({id:"H04",ti:"Double Free와 할당자 무결성 검사",
+ obj:"같은 청크를 두 번 해제했을 때 생기는 문제와 glibc의 탐지 방식을 설명한다.",
+ refs:["MBE 10 Heap: Metadata Corruption","Dreamhack: Double Free Bug","CWE-415"],
+ concept:"같은 청크를 두 번 free하면 할당자 목록에 같은 청크가 두 번 들어가, 이후 malloc 두 번이 <b>같은 메모리</b>를 서로 다른 객체에게 줄 수 있습니다. glibc 2.29부터 tcache 청크에 key 값을 기록해 이미 tcache에 있는 청크를 다시 free하면 <code>free(): double free detected in tcache 2</code>로 중단합니다. 근본 대책은 free 후 NULL과 명확한 소유권입니다.",
+ hints:["목록에 같은 항목이 두 번 들어가면?","glibc 2.29 이후 tcache key 검사","free(NULL)은 아무 일도 하지 않습니다."],
+ gen(r,t,sc){
+  const steps=[
+   {t:"<code>free(a)</code>",viz:tbl(["tcache[0x20]"],[["a"]])},
+   {t:"<code>free(a)</code> 다시 (검사가 없다고 가정)",viz:tbl(["tcache[0x20]"],[[sc?'<span class="bad">a → a</span>':"?"]])},
+   {t:"glibc 2.29+ 실제 동작",viz:'<div class="term"><span class="bad">free(): double free detected in tcache 2\nAborted (core dumped)</span></div>'}];
+  const qs=[CH(r,"검사가 없다면, 두 번 free한 뒤 p = malloc(24); q = malloc(24);의 결과는?","p와 q가 같은 메모리(a)를 가리킨다",[["p와 q는 서로 다른 새 메모리","LIFO"],["두 번째 malloc이 NULL","OTHER"]],"한 메모리를 두 객체가 공유 → 한쪽 쓰기가 다른 쪽을 바꿈"),
+   CH(r,"최신 glibc(2.29+)에서 같은 청크를 연속으로 두 번 free하면?","tcache key 검사로 탐지되어 프로그램이 중단된다",[["조용히 무시된다","MITIG"],["메모리가 두 배로 반환된다","OTHER"]],"")];
+  if(t>=2) qs.push(CH(r,"free(p); p = NULL; 뒤에 다시 free(p)를 호출하면?","안전하다: free(NULL)은 아무 일도 하지 않는다",[["double free로 중단","STALE"],["NULL 역참조로 크래시","STALE"]],"그래서 NULL 대입이 기본 습관"));
+  if(t>=3) qs.push(CH(r,"할당자 검사만으로 충분하지 않은 이유는?","검사는 일부 패턴만 잡으므로, 소유권 설계·ASan 같은 도구가 함께 필요하다",[["검사는 모든 double free를 잡는다","MITIG"]],""));
+  return {src:"char *a = malloc(24);\n...\nfree(a);\n...\nfree(a);     // 오류 처리 경로에서 한 번 더",steps,qs};
+ }});
+
+lab({id:"H06",ti:"Safe-Linking: 힙 포인터 보호",
+ obj:"glibc 2.32의 safe-linking 공식을 계산하고 무엇을 어렵게 만드는지 설명한다.",
+ refs:["glibc 2.32 릴리스 노트","Check Point Research: Safe-Linking (2020)"],
+ concept:"tcache·fastbin 목록의 다음 포인터(fd)는 그대로 저장되지 않고 <code>(pos &gt;&gt; 12) ^ ptr</code>로 <b>섞여서</b> 저장됩니다. pos는 fd 칸 자신의 주소입니다. 힙 주소를 모르면 목록 포인터를 의미 있게 조작하기 어렵고, 복원한 포인터가 16바이트 정렬이 아니면 malloc이 중단합니다. ASLR의 무작위성을 힙 메타데이터 보호에 재활용한 방어입니다.",
+ hints:["pos >> 12 = 끝 3자리(16진수)를 버림","XOR은 자리별 비트 연산","복원: (pos >> 12) ^ 저장값"],
+ gen(r,t,sc){
+  const pos=0x55555555a000n+B(r.int(1,0x80))*0x10n, ptr=pos+B(r.int(1,8))*0x20n, st=(pos>>12n)^ptr;
+  const qs=[NQ(`pos = ${H(pos)}, ptr = ${H(ptr)}일 때 저장되는 값은? (16진수)`,st,[[ptr,"MITIG"],[pos^ptr,"MITIG"]],`(${H(pos)} >> 12) ^ ${H(ptr)} = ${H(pos>>12n)} ^ ${H(ptr)}`,"hex"),
+   CH(r,"safe-linking이 어렵게 만드는 것은?","힙 주소를 모르는 상태에서 목록 포인터를 의도대로 조작하는 것",[["버퍼 넘침 자체","MITIG"],["형식 문자열 버그","MITIG"]],"")];
+  if(t>=2) qs.push(CH(r,"safe-linking이 도입된 glibc 버전은?","2.32",[["2.26","OTHER"],["2.29","OTHER"],["2.35","OTHER"]],"2.26 tcache, 2.29 tcache key, 2.32 safe-linking"));
+  if(t>=3) qs.push(CH(r,"복원한 포인터의 정렬 검사가 실패하면?","malloc(): unaligned tcache chunk detected 로 중단",[["정렬을 자동으로 맞춘다","MITIG"],["무시하고 할당","MITIG"]],""));
+  return {src:"#define PROTECT_PTR(pos, ptr) \\\n    ((__typeof (ptr)) ((((size_t) pos) >> 12) ^ ((size_t) ptr)))\n\n// 저장: e->next = PROTECT_PTR(&e->next, 다음청크);",
+   viz:tbl(["항목","값"],[["pos",H(pos)],["pos >> 12",sc?H(pos>>12n):"?"],["ptr",H(ptr)]]),qs};
+ }});
+
+/* ---------- A: 심화 ---------- */
+lab({id:"A01",ti:"Type Confusion: 같은 바이트, 다른 타입",
+ obj:"한 타입으로 쓴 메모리를 다른 타입으로 해석할 때 나오는 값을 엔디언·레이아웃으로 계산한다.",
+ refs:["MBE 12 C++","CWE-843"],
+ concept:"메모리에는 타입 정보가 없습니다. 같은 8바이트를 <code>struct msg</code>로 쓰고 <code>struct ctl</code>로 읽으면 전혀 다른 값이 됩니다. 타입 태그를 확인하지 않고 캐스팅하는 코드가 이런 <b>타입 혼동</b>을 만듭니다. C++에서는 검사 없는 static_cast 다운캐스트가 대표적이고, dynamic_cast나 태그 검사로 막습니다.",
+ hints:["구조체 필드를 메모리 순서로 나열하세요.","각 필드는 리틀 엔디언으로 저장됩니다.","uint64로 읽으면 8바이트를 뒤집어 읽습니다."],
+ gen(r,t,sc){
+  const len=r.int(1,0xfe), tag=r.pick(["PING","AUTH","LOG_","CMD!"]);
+  const bytes=[len,0,0,0,...[...tag].map(c=>c.charCodeAt(0))];
+  const val=bytes.slice().reverse().reduce((a,x)=>(a<<8n)|B(x),0n), be=bytes.reduce((a,x)=>(a<<8n)|B(x),0n);
+  const qs=[NQ("ctl->handler_id로 읽은 값은? (16진수)",val,[[be,"ENDIAN"],[len,"LAYOUT"]],"8바이트를 리틀 엔디언으로",'hex'),
+   CH(r,"올바른 수정은?","객체의 타입 태그를 확인한 뒤에만 해당 타입으로 캐스팅",[["캐스팅 전에 memset으로 지운다","FIX"],["구조체 크기를 같게 맞춘다","FIX"]],"")];
+  if(t>=2) qs.push(CH(r,"C++에서 Base*를 Derived*로 바꿀 때 실제 타입을 검사하는 것은?","dynamic_cast (실패 시 nullptr)",[["static_cast","FIX"],["reinterpret_cast","FIX"]],"static_cast는 실행 중 검사를 하지 않습니다."));
+  return {src:`struct msg { uint32_t len; char tag[4]; };   // 8B\nstruct ctl { uint64_t handler_id; };          // 8B\n\nstruct msg *m = get_msg();   // len = ${H(len)}, tag = "${tag}"\nstruct ctl *c = (struct ctl *)m;   // 타입 검사 없음\nuse(c->handler_id);`,
+   viz:bytesV(0x4052a0,bytes.map(x=>sc?hx2(x):"??"),[0,0,0,0,1,1,1,1].map(x=>x?"hl":""))+scN(sc,"앞 4칸 len, 뒤 4칸 tag(ASCII)"),qs};
+ }});
+
+lab({id:"A02",ti:"C++ 객체 레이아웃과 vtable",
+ obj:"가상 함수를 가진 C++ 객체의 크기(vptr·정렬 포함)와 가상 호출이 vtable을 거치는 방식을 설명한다.",
+ refs:["MBE 12 C++ Differences and Concepts","Itanium C++ ABI"],
+ concept:"가상 함수가 있는 클래스의 객체는 맨 앞 8바이트에 <b>vptr</b>(vtable 주소)을 가집니다. <code>obj-&gt;f()</code>는 vptr을 읽고, vtable의 해당 칸에 적힌 함수로 간접 호출합니다. 필드는 자기 크기의 배수 위치에 놓이므로(정렬) 객체 크기에 빈칸(padding)이 생깁니다. 해제된 객체를 쓰면(H03) vptr 자리가 다른 데이터가 되어 가상 호출이 엉뚱한 곳으로 갈 수 있어, C01의 vtable 검증 CFI가 이를 막습니다.",
+ hints:["vptr 8바이트가 맨 앞","int는 4바이트 정렬, double은 8바이트 정렬","객체 크기는 가장 큰 정렬의 배수"],
+ gen(r,t,sc){
+  const sets=[[["int","hp",4]],[["int","hp",4],["double","x",8]],[["char","lv",1],["int","hp",4],["char","team",1]]];
+  const f=sets[t-1]; let off=8; const lay=[["vptr",0,8]];
+  f.forEach(([ty,nm,s])=>{ off=Math.ceil(off/s)*s; lay.push([nm,off,s]); off+=s; });
+  const size=Math.ceil(off/8)*8, naive=8+f.reduce((a,x)=>a+x[2],0);
+  const k=r.int(0,3), ms=["speak","move","attack","destroy"];
+  const qs=[NQ("sizeof(Unit)은? (10진수)",size,[[naive,"LAYOUT"],[size-8,"LAYOUT"]],lay.map(([n,o,s])=>`${n}@${o}(${s}B)`).join(", ")+` → ${size}`),
+   CH(r,`u->${ms[k]}() 호출 시 CPU가 하는 일은?`,`vptr을 읽고 vtable[${k}]에 적힌 주소로 간접 호출`,[[`${ms[k]}의 주소로 직접 호출`,"LAYOUT"],[`vtable[${k+1}]을 호출`,"FENCE"]],"가상 호출 = 간접 호출(전방 엣지)")];
+  if(t>=2) qs.push(CH(r,"해제된 Unit 객체로 가상 함수를 부르면 위험한 이유는?","vptr 자리가 다른 데이터로 바뀌어 엉뚱한 테이블을 따라갈 수 있다",[["가상 함수는 항상 안전하다","STALE"],["vtable이 스택으로 옮겨진다","LAYOUT"]],"→ 방어: vtable 검증 CFI"));
+  return {src:`class Unit {\npublic:\n    virtual void speak();\n    virtual void move();\n    virtual void attack();\n    virtual void destroy();\n${f.map(([ty,nm])=>`    ${ty} ${nm};`).join("\n")}\n};\nUnit *u = new Unit();\nu->${ms[k]}();`,
+   viz:tbl(["필드","오프셋","크기"],lay.map(([n,o,s])=>[n,sc?o:"?",s]))+scN(sc,"정렬 규칙: 자기 크기의 배수 위치"),qs};
+ }});
+
+const ASAN=[
+ {k:"heap-buffer-overflow",lv:"S04·I01 (길이 검사·정수)",rw:"WRITE",tail:n=>`is located 0 bytes to the right of ${n}-byte region`,alloc:true},
+ {k:"heap-use-after-free",lv:"H03 (Use-After-Free)",rw:"READ",tail:n=>`is located 8 bytes inside of ${n}-byte region`,alloc:true,freed:true},
+ {k:"stack-buffer-overflow",lv:"S02·F04 (스택 경계)",rw:"WRITE",tail:n=>`is located in stack of thread T0 at offset ${32+n} in frame\n    This frame has 1 object(s):\n      [32, ${32+n}) 'buf'`},
+ {k:"double-free",lv:"H04 (Double Free)",rw:null,tail:n=>`is located 0 bytes inside of ${n}-byte region`,alloc:true,freed:true}];
+lab({id:"A03",ti:"AddressSanitizer 리포트 읽기",
+ obj:"ASan 오류 리포트에서 버그 종류·크기·접근 방향을 읽고 해당 학습 레벨과 연결한다(취약점 발견·방어 실무).",
+ refs:["Clang AddressSanitizer 문서","MBE 15 Future (fuzzing)","pwn.college: Fuzzing"],
+ concept:"실무에서 메모리 버그는 퍼저와 <b>AddressSanitizer(ASan)</b>로 찾습니다. ASan은 모든 메모리 접근을 검사해 문제가 생긴 순간 종류(heap-buffer-overflow, heap-use-after-free 등), 접근 크기·방향(READ/WRITE), 할당·해제 위치를 알려 줍니다. 리포트를 읽고 '어떤 개념의 버그인지' 분류하는 능력이 방어자의 첫 단계입니다.",
+ hints:["ERROR: 줄의 첫 단어가 버그 종류","\"N-byte region\"이 할당 크기","freed by 가 있으면 해제 관련 버그"],
+ gen(r,t,sc){
+  const a=t===1?r.pick([ASAN[0],ASAN[2]]):r.pick(ASAN), n=r.pick([16,20,24,40,64,100]), ad=0x602000000010+r.int(1,30)*0x20;
+  let rep=`=================================================================\n==4242==ERROR: AddressSanitizer: ${a.k} on address ${H(ad+n)}\n`;
+  if(a.rw) rep+=`${a.rw} of size ${a.rw==="WRITE"?1:8} at ${H(ad+n)} thread T0\n    #0 in handle /src/app.c:${r.int(10,60)}\n    #1 in main /src/app.c:${r.int(61,99)}\n`;
+  else rep+=`    #0 in free\n    #1 in cleanup /src/app.c:${r.int(10,60)}\n`;
+  rep+=`${H(ad+n)} ${a.tail(n)}\n`;
+  if(a.freed) rep+=`freed by thread T0 here:\n    #0 in free\n    #1 in close_session /src/app.c:${r.int(10,60)}\n`;
+  if(a.alloc) rep+=`previously allocated by thread T0 here:\n    #0 in malloc\n    #1 in open_session /src/app.c:${r.int(10,60)}\n`;
+  rep+=`SUMMARY: AddressSanitizer: ${a.k}`;
+  const qs=[CH(r,"이 버그의 종류는?",a.k,ASAN.filter(x=>x!==a).map(x=>[x.k,"OTHER"]),""),
+   NQ(a.k==="stack-buffer-overflow"?"넘친 지역 배열 buf의 크기는? (10진수)":"관련된 메모리 영역(할당) 크기는? (10진수)",n,[[n+1,"FENCE"],[n-1,"FENCE"]],a.k==="stack-buffer-overflow"?`[32, ${32+n}) → ${n}바이트`:`${n}-byte region`),
+   CH(r,"이 리포트와 가장 관련 깊은 학습 레벨은?",a.lv,ASAN.filter(x=>x!==a).map(x=>[x.lv,"OTHER"]),"")];
+  if(t>=2&&a.rw) qs.push(CH(r,"접근 방향은?",a.rw==="WRITE"?"쓰기(WRITE)":"읽기(READ)",[[a.rw==="WRITE"?"읽기(READ)":"쓰기(WRITE)","OTHER"]],""));
+  return {src:rep,viz:'<div class="note">컴파일: <code>clang -fsanitize=address -g app.c</code></div>'+scN(sc,"첫 ERROR 줄과 region 줄만 먼저 읽으세요."),qs};
+ }});
+</script>
+<script>
+"use strict";
+/* ================= 커리큘럼 구조 ================= */
+const TRACKS=[
+ {id:"F",nm:"1. 기초: 메모리와 호출",lv:["F01","F02","F03","F04","F05"]},
+ {id:"S",nm:"2. 스택 메모리 손상",lv:["S01","S02","S03","S04","S05","L1"]},
+ {id:"I",nm:"3. 정수 버그와 안전한 수정",lv:["I01","I02","I03","I04"]},
+ {id:"P",nm:"4. 포맷 스트링",lv:["P01","P02"]},
+ {id:"M",nm:"5. 보호 기법과 그 한계",lv:["M01","M03","L2","M02","L3","D01","D02","M05"]},
+ {id:"R",nm:"6. 코드 재사용과 제어 흐름 보호",lv:["L4","M04","C01"]},
+ {id:"H",nm:"7. 힙과 객체 수명",lv:["H01","H02","H03","H04","H06"]},
+ {id:"A",nm:"8. 심화: 타입·C++·버그 탐지",lv:["A01","A02","A03"]},
+];
+const BMETA={
+ L1:{ti:"Lv1 ret2win (스택 오버플로우)",obj:"오프셋 계산과 리턴 주소의 역할을 조립기로 체험한다.",refs:["CS 6265 Tut","Dreamhack: Return Address Overwrite","MBE 04"],pair:"방어 짝: L2 카나리, M04 섀도 스택"},
+ L2:{ti:"Lv2 스택 카나리 우회",obj:"카나리가 '값을 모를 때만' 유효한 방어임을 체험한다.",refs:["Dreamhack: Stack Canary","MBE 11"],pair:"짝: M03 카나리 내부, P01 포맷 스트링 읽기"},
+ L3:{ti:"Lv3 PIE 베이스 계산",obj:"주소 하나의 노출이 전체 배치 노출로 이어짐을 체험한다.",refs:["Dreamhack: PIE & RELRO","MBE 09"],pair:"짝: M02 ASLR 매핑"},
+ L4:{ti:"Lv4 ROP 체인",obj:"호출 규약과 NX의 한계를 조립기로 체험한다.",refs:["MBE 07 DEP & ROP","Dreamhack: ROP","CS 6265 Tut"],pair:"방어 짝: M04 섀도 스택, C01 CFI"}};
+const PAIR={M01:"짝: L4(NX가 못 막는 코드 재사용)",M03:"짝: L2 카나리 우회",M02:"짝: L3 PIE",D01:"짝: D02 RELRO",D02:"짝: D01 GOT/PLT",M04:"짝: L1·L4 (리턴 주소 변경)",C01:"짝: A02 vtable, M04",S01:"짝: M05 (어떤 보호도 못 막음)",H02:"짝: H03 UAF",H03:"짝: H04, A02",H04:"짝: H06 safe-linking",H06:"짝: H02 tcache",P01:"짝: L2 (카나리 노출)",P02:"짝: I04 안전한 수정",A03:"짝: S04, H03, H04"};
+/* ================= v4: 5단계 사이클 · 도구 다리 · 가이드→solo ================= */
+const STG={bg:["배경","Background"],bug:["버그","Bug"],mit:["방어","Mitigation"],exp:["공격 원리","Exploit Tech"],prac:["종합 실습","Practice"]};
+const STG_ORDER=["bg","bug","mit","exp","prac"];
+const STAGE={
+ F01:"bg",F02:"bg",F03:"bg",F04:"bg",F05:"bg",
+ S01:"bug",S02:"bug",S03:"bug",S04:"bug",S05:"bug",L1:"exp",
+ I01:"bug",I02:"bug",I03:"bug",I04:"mit",
+ P01:"bug",P02:"mit",
+ M01:"mit",M03:"mit",L2:"exp",M02:"mit",L3:"exp",D01:"bg",D02:"mit",M05:"prac",
+ L4:"exp",M04:"mit",C01:"mit",
+ H01:"bg",H02:"bg",H03:"bug",H04:"bug",H06:"mit",
+ A01:"bug",A02:"bg",A03:"prac"};
+const stg=id=>STG[STAGE[id]]||STG.bg;
+const stgB=id=>`<span class="stg s-${STAGE[id]||"bg"}">${stg(id)[0]}</span>`;
+
+/* 도구 다리: [도구, 이 레벨 개념과의 대응] — 실행하는 스크립트가 아니라 '무엇을 확인하는 도구인가' 수준 */
+const TOOLS={
+ F01:[["pwntools p32()·p64() / u32()·u64()","정수와 리틀 엔디언 바이트열을 서로 바꿔 주는 함수입니다. 이 레벨에서 손으로 '뒤집은' 일을 대신합니다."],["gdb x/8xb 주소 · x/gx 주소","같은 메모리를 1바이트씩 볼지, 8바이트 정수로 볼지의 차이입니다. 두 출력의 순서가 반대로 보이는 이유가 엔디언입니다."]],
+ F02:[["gdb info registers (pwndbg·gef는 자동 표시)","call 직전에 멈춰 rdi·rsi·rdx 값을 보면 인자가 어느 레지스터에 있는지 직접 확인할 수 있습니다."],["시스템 콜 표 (man 2 syscall)","syscall 번호(rax)와 인자 레지스터 순서를 찾아보는 곳입니다."]],
+ F03:[["gdb si / ni, x/gx $rsp","한 명령씩 실행하며 rsp와 스택 맨 위 값을 확인합니다. 이 레벨의 '한 단계 실행' 버튼과 같은 일입니다."],["pwndbg / gef 의 context 화면","레지스터·스택·코드를 한 화면에 보여 주는 gdb 확장입니다. 드림핵 실습에서 기본으로 씁니다."]],
+ F04:[["objdump -d -M intel / gdb disassemble","[rbp-0x..] 형태로 버퍼 위치를 읽는 곳입니다. 이 레벨의 디스어셈블리와 같은 모양입니다."],["pwntools cyclic() / cyclic_find()","겹치지 않는 패턴 문자열로 '몇 번째 바이트가 어디에 닿았는지'를 거꾸로 찾는 도구입니다. 여기서 계산한 거리를 실제 환경에서 검증하는 방법입니다."]],
+ F05:[["python3 hex(), int(x,16), x & 0xffffffff","2의 보수 변환을 검산하는 가장 간단한 방법입니다."],["gdb p/x, p/d","같은 값을 16진수와 부호 있는 10진수로 출력해 비교합니다."]],
+ S01:[["gdb p &a, p &b","두 지역 변수의 주소를 비교해 '옆 칸'까지의 거리를 확인합니다."],["컴파일 경고 -Wall, 정적 분석","gets·strcpy처럼 경계 검사가 없는 복사를 찾아 줍니다."]],
+ S02:[["gdb x/xb 로 경계 다음 1바이트 확인","off-by-one은 1바이트 차이라 바이트 덤프로 직접 확인하는 습관이 중요합니다."],["-fsanitize=address (ASan)","1바이트 초과도 즉시 보고합니다. A03에서 리포트 읽는 법을 다룹니다."]],
+ S03:[["gdb p (long)&target - (long)arr","음수 인덱스가 가리키는 주소를 계산식으로 확인합니다."],["ASan / UBSan","범위 밖 읽기를 실행 중에 잡아냅니다."]],
+ S04:[["코드 리뷰: 길이 검사의 '기준' 확인","검사가 목적지 크기(sizeof(dst)) 기준인지부터 봅니다."],["gdb 조건부 중단점","'복사 길이가 목적지보다 클 때만 멈춰라' 같은 조건으로 문제 순간을 잡는 디버깅 기법입니다."]],
+ S05:[["-Wuninitialized, -ftrivial-auto-var-init=zero","초기화 안 된 변수를 경고하거나 0으로 채우는 컴파일러 옵션입니다."],["valgrind memcheck / MSan","초기화되지 않은 값 사용을 실행 중에 탐지합니다."]],
+ L1:[["checksec","바이너리에 걸린 보호 기법을 확인합니다. 이 레벨의 checksec 카드와 같은 정보입니다."],["pwntools cyclic + gdb (크래시 시 저장된 리턴 주소 확인)","실제 환경에서 리턴 주소까지 거리를 찾는 표준 방법입니다. 여기서 계산한 오프셋과 같아야 합니다."],["pwntools p64(), ELF().symbols","주소를 8바이트 리틀 엔디언으로 바꾸고 함수 주소를 바이너리에서 읽는 기능입니다. 이 조립기의 '주소 블록'이 그 역할을 합니다."]],
+ I01:[["python3 (a*b) % 2**32","랩어라운드된 실제 값을 검산합니다."],["__builtin_mul_overflow, -ftrapv","곱셈 오버플로우를 감지하는 내장 함수와 컴파일 옵션입니다."]],
+ I02:[["gdb p (size_t)-1","음수가 size_t로 해석될 때의 값을 확인합니다."],["-Wsign-compare","부호 있는 값과 없는 값의 비교를 경고합니다."]],
+ I03:[["gdb p (unsigned char)n, p/x (unsigned short)n","작은 자료형으로 잘린 결과를 확인합니다."],["-Wconversion","작은 자료형으로의 암묵 변환을 경고합니다."]],
+ I04:[["__builtin_add_overflow / reallocarray()","넘칠 수 없는 방식으로 크기를 계산하는 안전한 API입니다."],["CodeQL · semgrep (정적 분석)","위험한 길이 계산 패턴을 코드에서 찾는 도구입니다."]],
+ P01:[["gdb x/8gx $rsp (printf 호출 시점)","%N$p가 스택의 몇 번째 칸을 읽는지 직접 대조합니다."],["pwntools fmtstr 모듈 (개념)","인자 번호 찾기를 자동화하는 기능이 있다는 것만 알아 두세요. 원리는 이 레벨의 계산과 같습니다."]],
+ P02:[["-Wformat -Wformat-security","printf(buf)처럼 형식 문자열이 변수인 코드를 경고합니다."],["_FORTIFY_SOURCE=2","쓰기 가능한 메모리의 형식 문자열에서 %n을 실행 중에 차단합니다."]],
+ M01:[["checksec 의 NX 항목 / /proc/PID/maps","메모리 영역별 rwx 권한을 확인합니다."],["gdb vmmap (pwndbg·gef)","같은 정보를 디버거 안에서 봅니다."]],
+ M03:[["gdb x/gx $rbp-8","함수 프레임에 놓인 카나리 값을 확인합니다."],["pwndbg canary","현재 프로세스의 카나리 값을 보여 줍니다. 끝 바이트가 00인지 확인해 보세요."]],
+ L2:[["checksec 의 Canary 항목","카나리가 걸린 바이너리인지 확인합니다."],["gdb disassemble 로 __stack_chk_fail 분기 보기","함수 끝에서 카나리를 비교하고, 다르면 어디로 가는지 디스어셈블리에서 확인합니다."]],
+ M02:[["gdb vmmap / info proc mappings","실행할 때마다 바뀌는 베이스 주소를 확인합니다."],["pwntools ELF().address · libc.address","베이스를 정하면 나머지 심볼 주소가 '베이스 + 오프셋'으로 자동 계산됩니다. 이 레벨의 계산과 같습니다."]],
+ L3:[["checksec 의 PIE 항목","PIE가 켜져 있으면 코드 주소도 실행마다 바뀝니다."],["pwndbg piebase","현재 실행의 PIE 베이스를 보여 줍니다."]],
+ D01:[["readelf -r / objdump -R","재배치(GOT) 항목 목록을 봅니다."],["pwndbg got, gdb x/gx (GOT 주소)","첫 호출 전후의 GOT 값 변화를 관찰합니다. 이 레벨의 단계 추적과 같은 일입니다."]],
+ D02:[["checksec 의 RELRO 항목 / readelf -d (BIND_NOW)","Partial RELRO와 Full RELRO를 구분합니다."],["gdb vmmap 으로 .got 영역 권한 확인","Full RELRO면 GOT가 읽기 전용(r--)입니다."]],
+ M05:[["checksec --file=바이너리","이 레벨의 보호 기법 매트릭스를 실제로 출력합니다."],["드림핵 문제 정보의 보호 기법 표기","문제를 고를 때 가장 먼저 보는 정보입니다."]],
+ L4:[["ROPgadget / ropper (개념)","바이너리에서 ret으로 끝나는 짧은 명령 조각 목록을 찾아 주는 도구입니다. 이 레벨에서는 목록이 이미 주어집니다."],["checksec 의 NX 항목","NX 때문에 코드 주입 대신 '이미 있는 코드 재사용'이 필요한 상황인지 판단합니다."]],
+ M04:[["readelf -n (SHSTK·IBT 표기)","바이너리가 Intel CET 지원으로 빌드됐는지 확인합니다."],["-fcf-protection=full","CET 지원 코드를 만드는 컴파일 옵션입니다."]],
+ C01:[["clang -fsanitize=cfi -flto","간접 호출 대상을 검사하는 전방 CFI를 켭니다."],["-mbranch-protection (ARM PAC·BTI)","ARM에서 포인터 서명과 분기 대상 검사를 켭니다."]],
+ H01:[["pwndbg heap / gef heap chunks","청크 크기와 헤더를 확인합니다."],["malloc_usable_size()","실제로 쓸 수 있는 할당 크기를 확인합니다."]],
+ H02:[["pwndbg bins / tcachebins","해제된 청크가 어느 목록에 어떤 순서로 있는지 봅니다. 이 레벨의 목록 그림과 같습니다."],["glibc 버전 확인 (ldd --version)","tcache 동작은 glibc 2.26 이후, 검사 규칙은 버전마다 다릅니다."]],
+ H03:[["ASan heap-use-after-free 리포트","해제된 메모리 접근을 할당·해제 위치와 함께 보고합니다."],["free 후 포인터 = NULL, 정적 분석","가장 단순하고 효과적인 UAF 예방 습관입니다."]],
+ H04:[["glibc 메시지 'free(): double free detected in tcache 2'","할당자 무결성 검사가 잡았을 때 보이는 문구입니다."],["ASan double-free 리포트","같은 포인터를 두 번 해제한 위치를 보고합니다."]],
+ H06:[["pwndbg tcachebins 의 next 값","safe-linking 때문에 포인터가 그대로 보이지 않습니다. 이 레벨의 XOR 계산이 그 이유입니다."],["glibc 2.32 이상","safe-linking이 도입된 버전입니다."]],
+ A01:[["gdb p *(float*)&x, p/x x","같은 바이트를 다른 타입으로 해석해 비교합니다."],["-fsanitize=undefined","타입 관련 정의되지 않은 동작 일부를 실행 중에 탐지합니다."]],
+ A02:[["gdb info vtbl obj, p *obj","객체의 vptr과 vtable 내용을 확인합니다."],["c++filt","맹글링된 C++ 심볼 이름을 읽을 수 있게 바꿉니다."]],
+ A03:[["-fsanitize=address -g","ASan으로 빌드하면 리포트에 파일·줄 번호가 나옵니다."],["방어자 루틴","익스플로잇보다 먼저 '버그를 재현하고 보고하는' 습관입니다. 드림핵·pwn.college에서도 이 순서가 기본입니다."]],
+};
+
+/* 조립기 레벨(L1~L4)의 '함께 풀기' 순서: 화면의 어느 카드를 어떤 순서로 볼지 안내 */
+const GUIDE_L={
+ L1:["checksec 카드에서 어떤 보호 기법이 꺼져 있는지 확인합니다.","vuln.c에서 버퍼 크기와 경계 검사가 없는 함수를 찾습니다.","스택 레이아웃 카드에서 buf → saved rbp → 리턴 주소 순서를 확인하고 거리를 계산합니다(F04 복습).","조립기의 '리턴 주소까지 오프셋' 표시가 내 계산과 같은지 확인한 뒤 블록을 배치합니다.","실행 결과의 진단 문구를 읽고, 틀렸다면 어느 계산이 어긋났는지 고칩니다.","끝나면 방어 짝(L2 카나리, M04 섀도 스택)이 이 흐름을 어디서 막는지 봅니다."],
+ L2:["checksec에서 Canary가 켜진 것을 확인합니다(M03 복습).","스택 레이아웃에서 카나리가 buf와 리턴 주소 사이 어디에 있는지 찾습니다.","유출 버튼으로 얻은 값이 '카나리를 모를 때만 안전하다'는 전제를 어떻게 깨는지 생각합니다.","카나리 자리에 원래 값이 그대로 있어야 함수 끝 검사를 통과한다는 점을 확인합니다.","실행 결과를 해석하고, 짝 레벨 P01(정보 노출)로 넘어갑니다."],
+ L3:["checksec에서 PIE가 켜진 것을 확인합니다.","유출된 주소 하나와 그 함수의 오프셋으로 베이스를 계산합니다(M02 복습).","베이스가 페이지 정렬(끝 000)인지 검산합니다.","베이스 + 목표 오프셋으로 목표 주소를 구해 조립기에 반영합니다.","실행 결과를 해석하고, '주소 하나의 노출 = 전체 배치 노출'을 정리합니다."],
+ L4:["checksec에서 NX가 켜진 것을 확인하고 왜 코드 재사용이 필요한지 정리합니다(M01).","F02 호출 규약: 첫 번째 인자가 어느 레지스터로 가는지 떠올립니다.","주어진 가젯 목록에서 각 조각이 무슨 일을 하는지 한 문장씩 말해 봅니다.","조립 후 실행 결과의 진단을 읽고 순서를 고칩니다.","방어 짝 M04 섀도 스택, C01 CFI가 이 흐름을 어디서 막는지 확인합니다."],
+};
+
+/* 드림핵 System Hacking 기초 로드맵 ↔ 이 페이지 레벨 대응 */
+const DH_MAP=[
+ ["pwntools · gdb 기초","각 레벨의 🔧 도구 다리, F01·F03·F04"],
+ ["Path Traversal · Command Injection","아직 없음 (웹·로직 버그, 다음 확장 후보)"],
+ ["Type Error","I01·I02·I03 정수 버그, A01 Type Confusion"],
+ ["셸코드","M01 NX (실행 권한 개념)"],
+ ["Out-of-Bounds","S03 음수 인덱스, S02 off-by-one"],
+ ["Stack Buffer Overflow","F04 → S01·S04 → L1"],
+ ["Stack Canary","M03 → L2"],
+ ["NX · Return to Library","M01 → L4"],
+ ["ROP 기초","L4 (+ 방어 짝 M04·C01)"],
+ ["ASLR · PIE","M02 → L3"],
+ ["GOT Overwrite","D01 GOT/PLT"],
+ ["RELRO","D02 → M05 종합"],
+];
+
+const ORDER=TRACKS.flatMap(t=>t.lv);
+const isB=id=>/^L[1-4]$/.test(id);
+const titleOf=id=>isB(id)?BMETA[id].ti:LABS[id].ti;
+const trackOf=id=>TRACKS.find(t=>t.lv.includes(id));
+
+/* ================= 로그 ================= */
+function logEv(e){ const x=Object.assign({ts:Date.now(),lid:S.lid||"",ph:"lab"},e); if(x.lv){ x.stage=STAGE[x.lv]||""; if(!x.md) x.md=isB(x.lv)?"builder":(VS&&VS.id===x.lv?VS.md:""); } S.logs.push(x); save(); }
+
+/* ================= 실습 상태 ================= */
+let CUR=null, VS=null;
+function tierOf(id){ return S.tier[id]||1; }
+/* 가이드 = 도움말 켜짐·문항 순차 공개·오답마다 힌트·2회 오답 시 풀이 / solo = 도움말 꺼짐·직접 힌트 열기 */
+function scafOn(t,md){ return S.scaf==="on"?true:S.scaf==="off"?false:md==="guide"; }
+function defMode(id){ return (S.gdone[id]||S.best[id]>=1)?"solo":"guide"; }
+function newVariant(id,seed,md){
+  const t=tierOf(id);
+  md=md||defMode(id);
+  seed=seed||(id+"-"+t+"-"+Math.floor(Math.random()*1e6).toString(36));
+  const sc=scafOn(t,md);
+  const d=LABS[id].gen(rngFrom(seed),t,sc);
+  VS={id,seed,t,sc,md,d,ans:d.qs.map(()=>({tries:0,ok:false,auto:0})),step:0,hints:md==="guide"&&S.scaf!=="off"?1:0,t0:Date.now(),fin:false};
+}
+function recommend(){
+  for(const id of ORDER){ if(!(S.best[id]>=1)) return id; }
+  return null;
+}
+function topMis(){
+  const c={}; S.logs.filter(e=>e.tag&&e.ok===false&&MIS[e.tag]).slice(-60).forEach(e=>c[e.tag]=(c[e.tag]||0)+1);
+  return Object.entries(c).sort((a,b)=>b[1]-a[1]);
+}
+
+/* ================= 렌더: 레벨 내비 ================= */
+function renderLevelNav(){
+  const rec=recommend();
+  const wasOpen=$("#lvdet")?$("#lvdet").open:(window.innerWidth>700);
+  $("#levelnav").innerHTML=`<details id="lvdet"${wasOpen?" open":""}><summary class="btn" style="display:inline-block;margin:4px 0">레벨 목록 (${ORDER.filter(i=>S.best[i]>=1).length}/${ORDER.length} 완료) · 현재 ${CUR||""}</summary>`+TRACKS.map(t=>`<div class="trk">${t.nm}</div><div class="tabs">`+t.lv.map(id=>{
+    const b=S.best[id]||0;
+    return `<button class="tab${id===CUR?" active":""}${b?" done":""}${id===rec?" rec":""}" data-lv="${id}"><span class="lk">${b?"✓":S.gdone[id]?"◐":"○"}</span>${id} ${esc(isB(id)?BMETA[id].ti.replace(/^Lv\d /,""):LABS[id].ti.split(":")[0])}${stgB(id)}</button>`;}).join("")+"</div>").join("")+`<div class="note">✓ 혼자 풀기 완료 · ◐ 가이드만 완료 · ○ 미완료 · 태그 = 5단계 사이클(배경→버그→방어→공격 원리→종합 실습)</div></details>`;
+  $("#levelnav").querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{ location.hash=b.dataset.lv; });
+}
+function stars(id){ const b=S.best[id]||0; return isB(id)?(b?"★":"☆"):"★".repeat(b)+"☆".repeat(3-b); }
+function renderHead(id){
+  const m=isB(id)?BMETA[id]:LABS[id], pair=isB(id)?BMETA[id].pair:PAIR[id];
+  const tr=trackOf(id), now=STAGE[id];
+  const cyc=STG_ORDER.map(k=>{ const ids=tr.lv.filter(x=>STAGE[x]===k);
+    return `<span class="c${ids.length?" has":""}${k===now?" now":""}">${k===now?"▶ ":""}${STG[k][0]}${ids.length?" · "+ids.map(x=>x===id?`<b>${x}</b>`:`<a href="#${x}">${x}</a>`).join(" "):""}</span>`; }).join('<span class="ar">→</span>');
+  let gl="";
+  if(isB(id)&&GUIDE_L[id]) gl=`<details class="hint"${S.best[id]?"":" open"}><summary>🧭 함께 풀기 순서 (가이드)</summary><ol class="gl">${GUIDE_L[id].map(x=>`<li>${x}</li>`).join("")}</ol><div class="note" style="margin-top:4px">가이드를 따라 한 번 푼 뒤에는 이 칸을 접고 [초기화]해서 혼자 다시 풀어 보세요(solo).</div></details>`;
+  $("#lvhead").innerHTML=`<b>${id} · ${esc(m.ti)}</b>${stgB(id)} <span class="stars">${stars(id)}</span><div>학습 목표: ${m.obj}</div>`+
+   `<div class="meta">참고: ${m.refs.map(esc).join(" · ")}${pair?` · <span class="pair">${esc(pair)}</span>`:""}</div>`+
+   `<div class="cyc" title="이 트랙의 5단계 사이클"><span class="ar">${esc(tr.nm.replace(/^\d+\. /,""))} 흐름:</span>${cyc}</div>`+gl;
+  renderTools(id);
+}
+function renderTools(id){
+  const t=TOOLS[id], box=$("#lvtools"); if(!box) return;
+  if(!t){ box.classList.add("hide"); return; }
+  box.classList.remove("hide");
+  box.innerHTML=`<h3>🔧 도구 다리: 실제 환경에서는 이렇게 확인합니다</h3><div class="body prose"><ul class="tools">${t.map(([a,b])=>`<li><code>${esc(a)}</code> — ${esc(b)}</li>`).join("")}</ul><div class="note">이 페이지는 실행하지 않는 시뮬레이션입니다. 위 도구는 Dreamhack·pwn.college처럼 <b>허가된</b> 실습 환경에서 같은 개념을 확인할 때 씁니다. 드림핵 로드맵과의 대응은 <a href="#map">학습 경로</a> 탭에 있습니다.</div></div>`;
+}
+function openLevel(id){
+  CUR=id; S.last=id;
+  renderLevelNav(); renderHead(id);
+  $("#builder").classList.toggle("hide",!isB(id));
+  $("#lab").classList.toggle("hide",isB(id));
+  if(isB(id)){ cur=LEVELS.findIndex(l=>l.id===id); renderBuilder(); term("<span class='d'>페이로드를 조립하고 [익스플로잇 실행]을 누르세요.</span>"); }
+  else{ if(!VS||VS.id!==id) newVariant(id); renderLab(); }
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+}
+
+/* ================= 렌더: 개념 실습 ================= */
+function hl(src){ return esc(src).replace(/(\/\/[^\n]*|;[^\n]*$)/gm,'<span class="cm">$1</span>'); }
+function renderMode(){
+  const g=VS.md==="guide";
+  $("#xmode").innerHTML=`<button class="btn${g?" sel":""}" id="mdg">① 함께 풀기 (가이드)${S.gdone[VS.id]?" ✓":""}</button><button class="btn${g?"":" sel"}" id="mds">② 혼자 풀기 (solo)${S.best[VS.id]?" ✓":""}</button>`;
+  $("#mdg").onclick=()=>{ if(VS.md!=="guide"){ newVariant(VS.id,null,"guide"); renderLab(); } };
+  $("#mds").onclick=()=>{ if(VS.md!=="solo"){ newVariant(VS.id,null,"solo"); renderLab(); } };
+  const n=VS.d.qs.length;
+  $("#xguide").innerHTML=g
+   ?`<div class="gbox"><b>가이드 모드</b> · 문항을 하나씩 엽니다(${n}단계). 시각화 도움말이 켜져 있고, 틀릴 때마다 다음 힌트가 열리며, 2번 틀리면 풀이를 함께 봅니다. 별(★)은 혼자 풀기에서 받습니다.</div>`
+   :`<div class="gbox"><b>혼자 풀기(solo)</b> · 가이드에서 본 유형을 새 숫자로 혼자 풉니다. 도움말은 꺼져 있고 힌트는 직접 열어야 합니다. 3번 틀리면 정답이 공개됩니다. 완료하면 별(★)과 난이도 조정이 반영됩니다.</div>`;
+}
+function renderLab(){
+  const L=LABS[VS.id], d=VS.d;
+  renderMode();
+  $("#xsrc").innerHTML=hl(d.src);
+  $("#xtier").value=String(VS.t);
+  $("#xseed").textContent=VS.seed;
+  renderViz();
+  $("#xconcept").innerHTML=L.concept;
+  $("#xhints").innerHTML=L.hints.map((h,i)=>`<details class="hint"${i<VS.hints?" open":""}><summary>힌트 ${i+1}</summary><p>${h}</p></details>`).join("");
+  $("#xhints").querySelectorAll("details").forEach((el,i)=>el.addEventListener("toggle",()=>{ if(el.open&&i>=VS.hints){ VS.hints=i+1; logEv({lv:VS.id,q:"hint",ok:null,hint:i+1,seed:VS.seed,tier:VS.t}); } }));
+  renderQs();
+}
+function renderViz(){
+  const d=VS.d, box=$("#xviz");
+  if(d.steps){
+    const s=d.steps[VS.step];
+    box.innerHTML=`<div class="stepbar"><button class="btn" id="sp0">처음</button><button class="btn" id="spp">◀ 이전</button><button class="btn go" id="spn">한 단계 실행 ▶</button><span class="note">${VS.step+1} / ${d.steps.length}</span></div><div class="stepdesc">${s.t}</div>${s.viz}`+(VS.sc?"":'<div class="note" style="margin-top:6px">도움말 끔: 값 일부가 ?? 로 가려집니다.</div>');
+    $("#sp0").onclick=()=>{VS.step=0;renderViz();};
+    $("#spp").onclick=()=>{VS.step=Math.max(0,VS.step-1);renderViz();};
+    $("#spn").onclick=()=>{VS.step=Math.min(d.steps.length-1,VS.step+1);renderViz();};
+  } else box.innerHTML=d.viz||"";
+}
+function toBig(raw,hexDef){
+  let s=String(raw).replace(/[\s_,]/g,"").toLowerCase(); if(!s) return null;
+  let neg=false; if(s[0]==="-"){neg=true;s=s.slice(1);}
+  let v;
+  if(s.startsWith("0x")){ s=s.slice(2); if(!/^[0-9a-f]+$/.test(s)) return null; v=BigInt("0x"+s); }
+  else if(hexDef){ if(!/^[0-9a-f]+$/.test(s)) return null; v=BigInt("0x"+s); }
+  else { if(!/^\d+$/.test(s)) return null; v=BigInt(s); }
+  return neg?-v:v;
+}
+const normT=s=>String(s).toLowerCase().replace(/0x/g,"").replace(/[^0-9a-z]/g,"");
+function grade(q,raw){
+  if(q.k==="ch"){ const i=+raw; if(raw===""||isNaN(i)) return {empty:true}; return i===q.a?{ok:true}:{ok:false,tag:(q.mc&&q.mc[i])||"OTHER"}; }
+  if(!String(raw).trim()) return {empty:true};
+  if(q.k==="text"){ const n=normT(raw); if(n===normT(q.a)) return {ok:true}; const hit=(q.m||[]).find(([v])=>normT(v)===n); return {ok:false,tag:hit?hit[1]:"OTHER"}; }
+  const v=toBig(raw,q.k==="hex"); if(v===null) return {bad:true};
+  const a=B(q.a); if(v===a) return {ok:true};
+  const hit=(q.m||[]).find(([x])=>B(x)===v); if(hit) return {ok:false,tag:hit[1]};
+  const s=String(raw).trim().toLowerCase();
+  if(q.k==="num"&&/^\d+$/.test(s)&&a>=0n&&a.toString(16)===s) return {ok:false,tag:"HEXDEC"};
+  if(q.k==="hex"&&!s.startsWith("0x")&&a.toString(10)===s) return {ok:false,tag:"HEXDEC"};
+  if(v-a===1n||a-v===1n) return {ok:false,tag:"FENCE"};
+  return {ok:false,tag:"OTHER"};
+}
+function renderQs(){
+  const box=$("#xqs"); box.innerHTML="";
+  const firstOpen=VS.ans.findIndex(a=>!a.ok);
+  VS.d.qs.forEach((q,i)=>{
+    const st=VS.ans[i], el=document.createElement("div"); el.className="q"+(st.ok?" okq":"");
+    if(VS.md==="guide"&&!st.ok&&i>firstOpen){ el.className="q lock"; el.innerHTML=`<div class="p"><b>Q${i+1}.</b> 🔒 앞 단계를 풀면 열립니다.</div>`; box.appendChild(el); return; }
+    let inp;
+    if(q.k==="ch") inp=`<div class="chs">${q.ch.map((c,j)=>`<label><input type="radio" name="q${i}" value="${j}"${st.ok&&j===q.a?" checked":""}${st.ok?" disabled":""}><span>${c}</span></label>`).join("")}</div>`;
+    else inp=`<input class="in" id="qi${i}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="${q.k==="num"?"text":"text"}" placeholder="${q.k==="hex"?"0x…":q.k==="text"?"예: aa bb cc dd":"숫자"}"${st.ok?" disabled":""} value="${esc(st.val||"")}">`;
+    const tip=(VS.md==="guide"&&!st.ok&&i===firstOpen)?`<div class="gtip">🧭 단계 ${i+1}/${VS.d.qs.length}: '개념 설명' 카드의 열린 힌트를 먼저 읽고 풀어 보세요.</div>`:"";
+    el.innerHTML=`${tip}<div class="p"><b>Q${i+1}.</b> ${q.p}</div><div class="row">${inp}${st.ok?"":`<button class="btn go" data-q="${i}">채점</button>`}</div><div class="fb" id="fb${i}">${st.ok?`<span class="ok">✓ 정답</span> <span class="d">${esc(q.why||"")}</span>`:(st.msg||"")}</div>`;
+    box.appendChild(el);
+    if(q.k!=="ch"){ const ip=el.querySelector("input"); if(ip) ip.addEventListener("keydown",e=>{ if(e.key==="Enter") check(i); }); }
+  });
+  box.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>check(+b.dataset.q));
+  renderDone();
+}
+function check(i){
+  const q=VS.d.qs[i], st=VS.ans[i];
+  let raw; if(q.k==="ch"){ const c=document.querySelector(`input[name=q${i}]:checked`); raw=c?c.value:""; } else raw=$("#qi"+i).value;
+  const g=grade(q,raw);
+  if(g.empty){ st.msg='<span class="w">답을 입력하세요.</span>'; renderQs(); return; }
+  if(g.bad){ st.msg='<span class="w">숫자 형식이 아닙니다. 16진수는 0x로 시작해도 됩니다.</span>'; st.val=raw; renderQs(); return; }
+  st.tries++; st.val=raw;
+  logEv({lv:VS.id,q:i,ok:g.ok,tag:g.ok?null:g.tag,ans:String(raw).slice(0,40),seed:VS.seed,tier:VS.t,tries:st.tries,hints:VS.hints,sc:VS.sc,ms:Date.now()-VS.t0,md:VS.md});
+  const G=VS.md==="guide", nH=LABS[VS.id].hints.length;
+  if(g.ok){ st.ok=true; st.msg=""; if(G&&S.scaf!=="off"&&VS.hints<nH){ VS.hints++; } }
+  else{
+    const mi=MIS[g.tag]||MIS.OTHER;
+    st.msg=`<span class="bad">✗ 오답 (${st.tries}회)</span>`+(g.tag!=="OTHER"?` <span class="w">진단: ${mi[0]}</span>`+(mi[1]&&mi[1]!==VS.id?` · <a href="#${mi[1]}">${mi[1]} 복습</a>`:""):"");
+    const autoH=G?S.scaf!=="off":(S.scaf==="on"&&st.tries>=2);
+    if(autoH&&VS.hints<nH){ VS.hints++; st.auto++; logEv({lv:VS.id,q:"hint",ok:null,hint:VS.hints,auto:true,seed:VS.seed,tier:VS.t,md:VS.md}); if(G) st.msg+=` <span class="w">→ 힌트 ${VS.hints}를 열었습니다.</span>`; }
+    if(G&&st.tries>=2) st.msg+=`<div class="d" style="margin-top:4px">함께 풀이: 정답은 ${q.k==="ch"?q.ch[q.a]:esc(q.k==="hex"?H(B(q.a)):String(q.a))}. ${esc(q.why||"")} 이해했으면 그 답을 입력해 다음 단계로 넘어가세요.</div>`;
+    else if(st.tries>=3) st.msg+=`<div class="d" style="margin-top:4px">정답: ${q.k==="ch"?q.ch[q.a]:esc(q.k==="hex"?H(B(q.a)):String(q.a))} — ${esc(q.why||"")}</div>`;
+  }
+  const keepHints=VS.hints;
+  renderQs(); if(keepHints) $("#xhints").querySelectorAll("details").forEach((el,j)=>{ if(j<keepHints) el.open=true; });
+}
+function renderDone(){
+  const box=$("#xdone");
+  if(!VS.ans.every(a=>a.ok)){ box.innerHTML=""; return; }
+  if(VS.md==="guide"){
+    if(!VS.fin){ VS.fin=true; S.gdone[VS.id]=1; logEv({lv:VS.id,q:"done",ok:true,seed:VS.seed,tier:VS.t,ms:Date.now()-VS.t0,hints:VS.hints,md:"guide"}); renderLevelNav(); renderMode(); }
+    box.innerHTML=`<div class="term"><span class="ok">[+] 가이드 완료!</span>\n<span class="d">이제 같은 유형을 새 숫자로, 도움 없이 풀어 보세요. 혼자 풀기를 마치면 별(★)을 받습니다.</span></div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn go" id="xsolo">② 혼자 풀기 시작</button><button class="btn" id="xagain">가이드 한 번 더</button></div>`;
+    $("#xsolo").onclick=()=>{ newVariant(VS.id,null,"solo"); renderLab(); window.scrollTo({top:$("#lab").offsetTop,behavior:"smooth"}); };
+    $("#xagain").onclick=()=>{ newVariant(VS.id,null,"guide"); renderLab(); };
+    return;
+  }
+  if(!VS.fin){
+    VS.fin=true;
+    const first=VS.ans.every(a=>a.tries===1), hard=VS.ans.some(a=>a.tries>=3), id=VS.id;
+    S.best[id]=Math.max(S.best[id]||0,VS.t);
+    let msg="";
+    if(first){ S.streak[id]=(S.streak[id]||0)+1; if(S.streak[id]>=2&&tierOf(id)<3){ S.tier[id]=tierOf(id)+1; S.streak[id]=0; msg=`연속 2회 한 번에 정답 → 난이도 ${S.tier[id]}로 올립니다.`; } }
+    else S.streak[id]=0;
+    if(hard&&tierOf(id)>1){ S.tier[id]=tierOf(id)-1; msg="오답이 많았던 문항이 있어 난이도를 한 단계 낮추고 도움말을 다시 켭니다."; }
+    logEv({lv:id,q:"done",ok:true,seed:VS.seed,tier:VS.t,first,ms:Date.now()-VS.t0,hints:VS.hints,md:"solo"});
+    VS.msg=msg; renderLevelNav(); renderHead(id);
+  }
+  const idx=ORDER.indexOf(VS.id), next=ORDER[idx+1];
+  box.innerHTML=`<div class="term"><span class="ok">[+] 모든 문항 정답!</span> ${VS.ans.every(a=>a.tries===1)?"(전부 한 번에)":""}\n${esc(VS.msg||"")}\n<span class="d">같은 개념을 새 숫자로 다시 풀면 기억이 단단해집니다.</span></div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" id="xagain">같은 레벨 새 변형</button>${next?`<button class="btn go" id="xnext">다음: ${next} ${esc(titleOf(next))}</button>`:""}</div>`;
+  $("#xagain").onclick=()=>{ newVariant(VS.id,null,"solo"); renderLab(); };
+  if(next) $("#xnext").onclick=()=>{ location.hash=next; };
+}
+$("#xnew").onclick=()=>{ newVariant(CUR,null,VS&&VS.id===CUR?VS.md:null); renderLab(); };
+$("#xtier").onchange=e=>{ S.tier[CUR]=+e.target.value; S.streak[CUR]=0; save(); newVariant(CUR,null,VS&&VS.id===CUR?VS.md:null); renderLab(); };
+
+/* ================= 상단 내비 ================= */
+const VIEWS=[["lab","실습"],["map","학습 경로"],["test","사전·사후 평가"],["research","학습 기록·연구"],["roadmap","커리큘럼 로드맵"]];
+function renderNav(v){
+  $("#nav").innerHTML=VIEWS.map(([k,n])=>`<button class="btn${k===v?" sel":""}" data-v="${k}">${n}</button>`).join("")+
+   `<span class="ctrl" style="margin-left:auto">도움말(스캐폴딩) <select id="scaf" aria-label="스캐폴딩"><option value="auto">자동(가이드에서만)</option><option value="on">항상 켜기</option><option value="off">끄기</option></select></span>`;
+  $("#nav").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{ location.hash=b.dataset.v==="lab"?(S.last||"F01"):b.dataset.v; });
+  const sel=$("#scaf"); sel.value=S.scaf; sel.onchange=()=>{ S.scaf=sel.value; save(); if(VS&&CUR&&!isB(CUR)){ newVariant(CUR,VS.seed,VS.md); renderLab(); } };
+}
+function show(v){ ["lab","map","test","research","roadmap"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v)); renderNav(v); }
+
+/* ================= 학습 경로 뷰 ================= */
+function renderMap(){
+  const rec=recommend(), tm=topMis().slice(0,3);
+  const total=ORDER.length, done=ORDER.filter(id=>S.best[id]>=1).length;
+  $("#v-map").innerHTML=`<div class="card"><h3>내 학습 경로</h3><div class="body prose">
+   <p>완료 <b>${done}</b> / ${total} 레벨${rec?` · 다음 추천: <a href="#${rec}">${rec} ${esc(titleOf(rec))}</a>`:" · 전체 완료!"}</p>
+   ${tm.length?`<p>최근 자주 보인 오개념: ${tm.map(([k,n])=>`${esc(MIS[k][0])} ${n}회${MIS[k][1]?` (<a href="#${MIS[k][1]}">${MIS[k][1]} 복습</a>)`:""}`).join(" · ")}</p>`:""}
+   <p class="note">★ = 클리어한 최고 난이도(1~3). 난이도는 연속 정답 시 자동으로 오르고, 많이 틀리면 내려갑니다.</p>
+   <p class="note">각 레벨은 드림핵식 5단계 사이클 중 하나입니다: ${STG_ORDER.map(k=>`<span class="stg s-${k}">${STG[k][0]}</span>`).join(" → ")}. 개념 실습은 ① 함께 풀기(가이드) → ② 혼자 풀기(solo) 2단으로 진행합니다. ◐ = 가이드만 완료.</p>
+   ${TRACKS.map(t=>`<h4>${t.nm}</h4><div class="scroll"><table class="t"><tbody>${t.lv.map(id=>`<tr><td style="width:4em"><a href="#${id}">${id}</a></td><td>${stgB(id)}</td><td>${esc(titleOf(id))}</td><td>${isB(id)?"":S.gdone[id]?"◐ 가이드":""}</td><td class="n stars">${stars(id)}</td></tr>`).join("")}</tbody></table></div>`).join("")}
+   <h4>드림핵 System Hacking 기초 로드맵과의 대응</h4>
+   <p class="note">이 페이지에서 개념을 익힌 뒤, 같은 주제를 드림핵의 실제 문제로 이어 가세요.</p>
+   ${tbl(["드림핵 주제","pwn.seclab 레벨"],DH_MAP.map(([a,b])=>[esc(a),esc(b).replace(/\b([FSIPMDRHAC]\d\d|L[1-4])\b/g,'<a href="#$1">$1</a>')]))}
+  </div></div>`;
+}
+
+/* ================= 사전·사후 평가 ================= */
+const TEST_IDS=["F01","F03","F04","S02","S03","I01","I02","P01","M02","D01","H01","H02"];
+let TEST=null;
+function buildTest(ph){
+  return TEST_IDS.map(id=>{ const d=LABS[id].gen(rngFrom(ph+"-"+id),2,false); const q=d.qs[0];
+    const ctx=d.steps?d.steps[0].viz:(d.viz||""); return {id,q,src:d.src,ctx}; });
+}
+function renderTest(){
+  const pp=S.pp, g=(pp.pre&&pp.post)?((pp.post.score-pp.pre.score)/Math.max(1,100-pp.pre.score)):null;
+  let h=`<div class="card"><h3>사전·사후 평가 (개념 이해도)</h3><div class="body prose">
+   <p>같은 구조, 다른 숫자의 12문항입니다. 실습 <b>전</b>에 사전 평가, 실습 <b>후</b>에 사후 평가를 보면 향상도를 계산합니다. 평가 중에는 정답을 보여 주지 않습니다.</p>
+   <p>사전: ${pp.pre?`<b>${pp.pre.score}점</b> (${new Date(pp.pre.ts).toLocaleDateString()})`:"미응시"} · 사후: ${pp.post?`<b>${pp.post.score}점</b> (${new Date(pp.post.ts).toLocaleDateString()})`:"미응시"}${g!=null?` · 정규화 향상도 g = <b>${g.toFixed(2)}</b> (Hake 방식)`:""}</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn go" data-ph="pre">사전 평가 시작</button><button class="btn go" data-ph="post">사후 평가 시작</button></div></div></div>`;
+  if(TEST){
+    h+=`<div class="card" style="margin-top:14px"><h3>${TEST.ph==="pre"?"사전":"사후"} 평가 진행 중</h3><div class="body">`+TEST.items.map((it,i)=>{
+      const q=it.q; const inp=q.k==="ch"?`<div class="chs">${q.ch.map((c,j)=>`<label><input type="radio" name="t${i}" value="${j}"><span>${c}</span></label>`).join("")}</div>`:`<input class="in" id="ti${i}" autocomplete="off" autocapitalize="off" placeholder="${q.k==="hex"?"0x…":q.k==="text"?"예: aa bb":"숫자"}">`;
+      return `<div class="q"><div class="note">${i+1}/12 · ${it.id} ${esc(titleOf(it.id))}</div><div class="src"><pre>${hl(it.src)}</pre></div>${it.ctx?`<div style="margin:8px 0">${it.ctx}</div>`:""}<div class="p">${q.p}</div>${inp}<div class="fb" id="tfb${i}"></div></div>`;
+    }).join("")+`<button class="btn go" id="tsubmit">제출하고 채점</button> <span class="note">빈 칸은 오답 처리됩니다.</span></div></div>`;
+  }
+  $("#v-test").innerHTML=h;
+  $("#v-test").querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>{ TEST={ph:b.dataset.ph,items:buildTest(b.dataset.ph==="pre"?"PRE":"POST"),t0:Date.now()}; renderTest(); });
+  const sb=$("#tsubmit"); if(sb) sb.onclick=submitTest;
+}
+function submitTest(){
+  let ok=0; const items=[];
+  TEST.items.forEach((it,i)=>{
+    const q=it.q; let raw; if(q.k==="ch"){ const c=document.querySelector(`input[name=t${i}]:checked`); raw=c?c.value:""; } else raw=$("#ti"+i).value;
+    const g=grade(q,raw); const good=!!g.ok; if(good) ok++;
+    items.push({id:it.id,ok:good,tag:good?null:(g.tag||"BLANK")});
+    S.logs.push({ts:Date.now(),lid:S.lid||"",ph:TEST.ph,lv:it.id,q:0,ok:good,tag:good?null:(g.tag||"BLANK"),ans:String(raw).slice(0,40),seed:TEST.ph.toUpperCase()+"-"+it.id,tier:2});
+    $("#tfb"+i).innerHTML=good?'<span class="ok">✓</span>':`<span class="bad">✗</span> <span class="d">정답: ${q.k==="ch"?q.ch[q.a]:esc(q.k==="hex"?H(B(q.a)):String(q.a))}</span>`;
+  });
+  const score=Math.round(ok/TEST.items.length*100);
+  S.pp[TEST.ph]={score,n:TEST.items.length,ts:Date.now(),ms:Date.now()-TEST.t0,items};
+  save();
+  $("#tsubmit").outerHTML=`<div class="term"><span class="ok">${TEST.ph==="pre"?"사전":"사후"} 평가 ${score}점 (${ok}/12)</span></div>`;
+  TEST=null;
+}
+
+/* ================= 학습 기록·연구 뷰 ================= */
+function csv(){
+  const cols=["ts","iso","lid","ph","lv","q","ok","tag","ans","seed","tier","tries","hints","sc","ms","first","auto","md","stage"];
+  const q=v=>v==null?"":/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
+  return [cols.join(","),...S.logs.map(e=>cols.map(c=>c==="iso"?new Date(e.ts).toISOString():q(e[c])).join(","))].join("\n");
+}
+async function copyText(t,btn){ try{ await navigator.clipboard.writeText(t); btn.textContent="복사됨"; }catch(e){ const ta=$("#rbox"); ta.value=t; ta.focus(); ta.select(); btn.textContent="아래 칸에서 직접 복사하세요"; } }
+function renderResearch(){
+  const att=S.logs.filter(e=>e.ph==="lab"&&typeof e.q==="number");
+  const per={}; att.forEach(e=>{ const p=per[e.lv]=per[e.lv]||{n:0,ok:0}; p.n++; if(e.ok)p.ok++; });
+  S.logs.filter(e=>e.q==="run").forEach(e=>{ const p=per[e.lv]=per[e.lv]||{n:0,ok:0}; p.n++; if(e.ok)p.ok++; });
+  const fin={},hint={},tm={}; S.logs.forEach(e=>{ if(e.q==="done"){ const f=fin[e.lv]=fin[e.lv]||{n:0,first:0}; f.n++; if(e.first)f.first++; tm[e.lv]=(tm[e.lv]||[]).concat(e.ms||0);} if(e.q==="hint") hint[e.lv]=(hint[e.lv]||0)+1; });
+  const mc={}; S.logs.filter(e=>e.ok===false&&e.tag).forEach(e=>mc[e.tag]=(mc[e.tag]||0)+1);
+  const mx=Math.max(1,...Object.values(mc));
+  const rows=ORDER.filter(id=>per[id]||fin[id]).map(id=>{ const p=per[id]||{n:0,ok:0}, f=fin[id]||{n:0,first:0}, t=tm[id]||[]; return [id,esc(titleOf(id)),`<span class="n">${p.n}</span>`,p.n?Math.round(p.ok/p.n*100)+"%":"-",`${f.first}/${f.n}`,hint[id]||0,t.length?Math.round(t.reduce((a,b)=>a+b,0)/t.length/1000)+"초":"-"]; });
+  $("#v-research").innerHTML=`<div class="grid"><div class="col">
+   <div class="card"><h3>학습자 설정</h3><div class="body prose">
+    <p>학습자 코드 <input class="in" id="lid" maxlength="12" placeholder="예: S07" value="${esc(S.lid)}" style="width:140px"> <button class="btn" id="lidsave">저장</button></p>
+    <p class="note">이름·학번·연락처를 넣지 마세요. 연구에는 교사가 나눠 준 익명 코드만 씁니다. 기록은 이 브라우저(그리고 로그인한 경우 본인만 보이는 계정 저장소)에만 저장되며, 학생이 직접 복사해 제출할 때만 교사에게 전달됩니다.</p>
+   </div></div>
+   <div class="card"><h3>레벨별 기록</h3><div class="body">${rows.length?tbl(["ID","레벨","채점 수","정답률","한 번에 완료/완료","힌트","평균 시간"],rows):'<p class="note">아직 기록이 없습니다.</p>'}</div></div>
+   <div class="card"><h3>오개념 분포 (오답 진단 태그)</h3><div class="body">${Object.keys(mc).length?Object.entries(mc).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="barrow"><span>${esc((MIS[k]||[k])[0])}</span><div class="bar" style="width:${n/mx*100}%"></div><span class="n">${n}</span></div>`).join(""):'<p class="note">오답이 쌓이면 여기에 분류됩니다.</p>'}</div></div>
+  </div><div class="col">
+   <div class="card"><h3>내보내기 · 백업</h3><div class="body prose">
+    <p>학습 로그 ${S.logs.length}건</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="cpcsv">로그 CSV 복사</button><button class="btn" id="cpjson">로그 JSON 복사</button><button class="btn hide" id="dlcsv">CSV 파일로 저장</button></div>
+    <h4>진도 코드 (기기 이동·백업)</h4>
+    <p class="note">아이패드 사파리는 오래 방문하지 않은 사이트의 저장 데이터를 지울 수 있습니다. 진도 코드를 복사해 두었다가 다른 기기나 브라우저에서 붙여 넣으면 이어서 할 수 있습니다.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="cpcode">진도 코드 복사</button><button class="btn" id="impcode">붙여 넣은 코드 불러오기</button></div>
+    <textarea id="rbox" placeholder="여기에 진도 코드를 붙여 넣거나, 복사가 막힐 때 내용이 표시됩니다."></textarea>
+    <p class="note" id="rmsg"></p>
+    <h4>초기화</h4><button class="btn ghost" id="wipe">모든 기록 지우기</button>
+   </div></div>
+   <div class="card"><h3>로그 항목 정의 (연구용)</h3><div class="body"><pre style="font-size:11.5px">ts      기록 시각(ms)      lid   익명 학습자 코드
+ph      lab|pre|post        lv    레벨 ID
+q       문항 번호 | hint | run | done
+ok      정오               tag   오개념 태그(MIS 표)
+ans     입력값(40자)       seed  문제 코드(재현용)
+tier    난이도 1~3         tries 해당 문항 시도 횟수
+hints   누적 힌트 수       sc    도움말 표시 여부
+ms      변형 시작 후 경과   first 전 문항 1회 정답(done)
+auto    자동 힌트 여부</pre></div></div>
+  </div></div>`;
+  $("#lidsave").onclick=()=>{ S.lid=$("#lid").value.trim().replace(/[^\w-]/g,"").slice(0,12); save(); renderResearch(); };
+  $("#cpcsv").onclick=e=>copyText(csv(),e.target);
+  $("#cpjson").onclick=e=>copyText(JSON.stringify(S.logs),e.target);
+  $("#cpcode").onclick=e=>{ const o={v:3,lid:S.lid,best:S.best,gdone:S.gdone,tier:S.tier,streak:S.streak,pp:S.pp,scaf:S.scaf,last:S.last,upd:S.upd,logs:S.logs.slice(-300)}; copyText("PWN3:"+btoa(unescape(encodeURIComponent(JSON.stringify(o)))),e.target); };
+  $("#impcode").onclick=()=>{ const t=$("#rbox").value.trim(); try{ if(!t.startsWith("PWN3:")) throw 0; const o=JSON.parse(decodeURIComponent(escape(atob(t.slice(5))))); mergeIn(o); save(); $("#rmsg").textContent="불러왔습니다."; renderResearch(); }catch(e){ $("#rmsg").textContent="코드 형식이 올바르지 않습니다 (PWN3:로 시작해야 함)."; } };
+  let armed=false; $("#wipe").onclick=e=>{ if(!armed){ armed=true; e.target.textContent="정말 지우려면 한 번 더 누르세요"; return; } Object.assign(S,{lid:"",best:{},tier:{},streak:{},logs:[],pp:{}}); save(); renderResearch(); };
+  (async()=>{ try{ if(!window.claude||typeof window.claude.use!=="function") return; const dl=await window.claude.use("downloads"); if(!dl) return; const b=$("#dlcsv"); if(!b) return; b.classList.remove("hide"); b.onclick=async()=>{ try{ await dl.save({filename:"pwnseclab-log-"+(S.lid||"anon")+".csv",data:csv()}); b.textContent="저장 요청함"; }catch(e){ b.textContent="저장 취소·실패"; } }; }catch(e){} })();
+}
+</script>
+<script>
+"use strict";
+/* ================= 커리큘럼 로드맵 ================= */
+const PLAN=[
+ ["F","기초: 메모리와 호출",18,"레지스터·플래그, lea vs mov, 부호 확장, 구조체 정렬, 시스템 콜 흐름","MBE 01·03, re.lab, pwn.college Assembly"],
+ ["S","스택 메모리 손상",20,"부분 덮어쓰기 개념, 스택 피벗 개념, alloca/VLA, 가변 인자, 재귀 깊이","MBE 04·05, Dreamhack Stack BOF, CS 6265 Tut"],
+ ["I","정수 버그와 안전한 수정",12,"정수 승격 규칙, 나눗셈·시프트 UB, 포인터 산술, 경쟁 상태(TOCTOU)","MBE 11, SEI CERT C"],
+ ["P","포맷 스트링",8,"%s 크래시, 위치 지정자와 스택 배치, FORTIFY 동작 확인","MBE 06, Dreamhack FSB"],
+ ["M","보호 기법과 그 한계",18,"seccomp, FORTIFY_SOURCE, 스택 클래시 보호, 커널 KASLR 개념","MBE 07·08·09, Dreamhack NX/ASLR/RELRO"],
+ ["R","코드 재사용과 제어 흐름 보호",16,"ret2libc 개념, SROP 개념, JOP/COP 개념, CFG·PAC·BTI 비교","MBE 07·15, CS 6265 Tut, Intel CET"],
+ ["H","힙과 객체 수명",24,"bin 종류(fast/small/unsorted), consolidation, 힙 메타데이터 검사 목록, 스마트 포인터·Rust 소유권","MBE 10, Dreamhack UAF/DFB, pwn.college Allocator"],
+ ["A","심화: C++·커널·하드웨어",14,"예외 처리 구조, 커널 권한 링·SMEP/SMAP 개념, MTE, 사이드 채널 개요","MBE 12·13·14·15"],
+ ["V","취약점 발견과 패치",10,"퍼징 루프, 크래시 분류, 최소 재현, 패치 diff 읽기, CVE 사례 분석","ASan, libFuzzer/AFL++ 문서"],
+ ["C","종합 사례 연구",10,"여러 개념이 겹친 가상 시나리오를 '탐지→원인→패치' 보고서로","CTF 라이트업 읽기(방어자 시점)"]];
+function renderRoadmap(){
+  const impl=id=>{ const t=TRACKS.find(x=>x.id===id); return t?t.lv.length:0; };
+  const tot=PLAN.reduce((a,p)=>a+p[2],0), done=ORDER.length;
+  $("#v-roadmap").innerHTML=`<div class="card"><h3>커리큘럼 로드맵 · 1차 구현 ${done}개 / 목표 ${tot}개</h3><div class="body prose">
+  <h4>GPT 안에서 보완한 점</h4>
+  <ul>
+   <li><b>순서</b>: 엔디언·CALL/RET 같은 기초가 Lv5~6에 있어 Lv1 ret2win보다 뒤였습니다. 기초 → 손상 → 보호 기법 → 힙 순으로 8개 트랙을 다시 배열했습니다(기존 Lv1~4는 ID 유지, 해당 트랙에 배치).</li>
+   <li><b>보호 기법과 한계를 짝으로</b>: 각 레벨에 '짝' 표시를 달아 NX↔코드 재사용, 카나리↔노출, ASLR↔PIE 계산, GOT/PLT↔RELRO, ret 변경↔섀도 스택처럼 함께 보게 했습니다. M05는 '어느 보호도 못 막는 data-only 손상'까지 다룹니다.</li>
+   <li><b>포맷 스트링 분리</b>: 읽기(인자 번호 계산)와 %n의 동작·방어를 두 레벨로 나눴습니다.</li>
+   <li><b>방어자 관점 추가</b>: 안전한 수정 고르기(I04), CFI 전방/후방(C01), ASan 리포트 읽기(A03), safe-linking(H06)을 넣었습니다. GPT 안에는 '고치는 법'과 '찾는 법'이 없었습니다.</li>
+   <li><b>빠진 주제</b>: 초기화되지 않은 변수(S05), 길이 기준 오류(S04), 2의 보수(F05), 호출 규약(F02), tcache LIFO(H02), C++ 레이아웃(A02).</li>
+   <li><b>반복 연습</b>: 150개를 손으로 만들기보다, 개념 레벨마다 시드 기반 변형 × 3단계 난이도를 둬서 같은 개념을 숫자만 바꿔 계속 풀 수 있게 했습니다. 문제 코드로 같은 문제를 재현할 수 있습니다.</li>
+   <li><b>연구 기능을 실제로 구현</b>: 학습 로그(항목 정의 공개), 오개념 태그 26종과 복습 링크, 적응형 난이도(연속 2회 한 번에 정답 → 상승, 3회 이상 오답 → 하강), 자동 스캐폴딩(난이도 1에서 도움말, 2회 오답 시 힌트 자동 공개), 사전·사후 동형 평가와 정규화 향상도.</li>
+   <li><b>진도 지속성</b>: localStorage가 막히는 환경을 감지해 표시하고, 로그인 시 계정 저장소 동기화, 어디서나 쓸 수 있는 진도 코드(복사/붙여 넣기)를 추가했습니다.</li>
+   <li><b>윤리·법</b>: 첫 화면에 허가된 환경에서만 실습한다는 안내를 넣었습니다. 중학생 대상 수업이라면 필수입니다.</li>
+  </ul>
+  <h4>150개 목표 배분 (트랙별)</h4>
+  ${tbl(["트랙","주제","1차 구현","목표","다음 추가 후보","참고 자료"],PLAN.map(p=>[p[0],p[1],`<span class="n">${impl(p[0])}</span>`,`<span class="n">${p[2]}</span>`,p[3],p[4]]))}
+  <p class="note">GPT 안의 'Advanced 20 + 종합 CTF 20'은 중학생·입문자 기준으로 과합니다. 대신 '취약점 발견과 패치'(10)와 '종합 사례 연구'(10)를 넣어 방어자 역량으로 마무리하도록 했습니다.</p>
+  <h4>연구 설계 메모 (SIGCSE 등)</h4>
+  <ul>
+   <li>가능한 연구 질문: ① 시각화+자동 스캐폴딩이 오프셋·엔디언 오개념을 줄이는가 ② 오개념 태그별 복습 링크가 재오답률을 낮추는가 ③ '보호 기법과 한계 짝' 구성이 보호 기법 판단(M05) 정확도를 높이는가.</li>
+   <li>측정: 사전·사후 12문항(같은 구조, 다른 숫자), 레벨별 첫 시도 정답률, 오개념 태그 빈도 변화, 힌트 사용량, 소요 시간.</li>
+   <li>미성년자 연구라면 IRB(기관생명윤리위원회) 심의, 보호자·학생 동의, 익명 코드 사용이 필요합니다. 이 페이지는 이름을 받지 않고, 학생이 로그를 직접 복사해 제출하는 방식이라 수집 범위를 통제하기 쉽습니다.</li>
+   <li>한계: 실제 바이너리를 실행하지 않는 개념 시뮬레이터이므로, Dreamhack·pwn.college 진입 전 선수 학습 도구로 위치 짓는 것이 정확합니다.</li>
+  </ul>
+  </div></div>`;
+}
+
+/* ================= 라우터 ================= */
+function route(){
+  const h=decodeURIComponent((location.hash||"").slice(1));
+  if(["map","test","research","roadmap"].includes(h)){
+    show(h);
+    if(h==="map") renderMap(); else if(h==="test") renderTest(); else if(h==="research") renderResearch(); else renderRoadmap();
+    window.scrollTo(0,0); return;
+  }
+  const id=ORDER.includes(h)?h:(ORDER.includes(S.last)?S.last:"F01");
+  show("lab"); openLevel(id);
+}
+window.addEventListener("hashchange",route);
+loadLocal(); renderStore(); route(); initCloud();
 </script>
 </body>
 </html>
