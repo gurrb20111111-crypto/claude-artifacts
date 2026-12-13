@@ -1,0 +1,86 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>SecLab · 학습 콘솔</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4f3;color:#16201c;font:15px/1.6 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}main,header{width:min(1060px,93%);margin:auto}header,nav,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{padding:20px 0}strong{font:bold 22px monospace}small,.muted{color:#596963}small{font-size:13px}button,input,textarea,select{font:inherit;color:inherit;background:white;border:1px solid #d2dad6;border-radius:8px;padding:9px 13px;max-width:100%}button{cursor:pointer;font-weight:600;font-size:14px}button:hover{border-color:#2748c8;background:#edf1ff;color:#2748c8}button.active,.primary{background:#2748c8;color:white;border-color:#2748c8}nav{border-bottom:1px solid #ccd6d0;padding-bottom:12px;margin-bottom:22px}nav button{background:none;border:none}h1,h2,p{margin:6px 0 14px}h1{font-size:26px}h2{font-size:19px}.card,article{background:white;border:1px solid #d2dad6;border-radius:12px;padding:20px;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.grid button{text-align:left;padding:17px;border-top:4px solid var(--c)}.hero{background:#142a30;color:white;display:flex;gap:24px;align-items:center;padding:28px}.hero small{color:#a9ded2}.ring{flex:none;width:120px;height:120px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#73e0bd var(--p),#365057 0)}.ring strong{display:grid;place-items:center;background:#142a30;width:102px;height:102px;border-radius:50%;font-size:28px}.grow{flex:1;min-width:0}progress{display:block;width:100%;height:10px;accent-color:var(--c);margin:9px 0}section{margin:24px 0}.line{padding:13px 0;border-top:1px solid #e2e7e4}.tag{font: bold 13px monospace;color:var(--c,#2748c8);letter-spacing:.5px}pre{white-space:pre-wrap;background:#142a30;color:#b8f4da;border-radius:9px;padding:20px;font:16px/1.8 monospace}textarea{width:100%}dialog{width:min(590px,94%);border:0;border-radius:14px;padding:24px}dialog::backdrop{background:#10212188}dialog button.choice{width:100%;text-align:left;margin:4px 0}#feedback{padding:12px 0}label{display:block;margin:10px 0}footer{padding:12px 0 36px;color:#596963;font-size:13px}button:disabled{opacity:.5} @media(max-width:730px){.grid{grid-template-columns:1fr 1fr}.hero{padding:16px;gap:13px}.ring{width:78px;height:78px}.ring strong{width:66px;height:66px;font-size:20px}h1{font-size:20px}button{padding:8px}.card,article{padding:14px}.line .grow{flex-basis:65%}nav{gap:3px}.grid button{padding:12px}}
+</style>
+<header><strong><span style="color:#2748c8">▰</span> SecLab</strong><span class=grow>학습 콘솔</span><small id=status></small></header>
+<main><nav id=nav></nav><div id=view></div><footer>진도율은 활성 단원 중 완료한 비율입니다. 기존 SecLab은 별 1개 이상을 완료로 인정합니다. 기기를 옮길 때는 백업을 저장하세요.</footer></main>
+<dialog id=modal></dialog>
+<script>
+const tracks=['ASM · 어셈블리','기초 · 메모리','RE · 리버싱','PWN · 메모리 안전'],colors=['#2748c8','#0e8577','#aa3875','#b95319']
+const bank=`X01|0|주소와 값 구분하기|rbp = 0x1000, [0x0ffc]의 4바이트 정수 = 7/lea rdi, [rbp-4]/mov eax, [rbp-4]|rdi와 eax의 값은 순서대로 무엇일까요?|0x0ffc, 7|7, 7|7, 0x0ffc|lea는 위치를 계산하고 mov의 메모리 피연산자는 그 위치에서 값을 읽습니다. 함수에 변수의 위치를 넘기면 함수가 원본을 바꿀 수 있습니다.
+X02|0|복사와 원본|eax = 5/mov ecx, eax/add ecx, 2|마지막 eax는?|5|7|2|mov로 복사한 뒤 ecx만 바꿨으므로 eax는 그대로입니다.
+X03|0|배열 원소의 위치|rbx = 0x2000, rcx = 3/lea rax, [rbx+rcx*4]|rax는?|0x200c|0x2003|0x2010|4바이트 원소 세 개를 건너뛰면 12바이트, 즉 0xc만큼 이동합니다.
+X04|0|32비트 쓰기|rax = 0xffffffffffffffff/mov eax, 1|64비트 모드에서 rax는?|1|0xffffffff00000001|0|범용 레지스터의 하위 32비트에 쓰면 상위 32비트가 0이 됩니다.
+X05|0|비교와 분기|eax = 4/cmp eax, 4/je equal|equal로 이동할까요?|이동한다|이동하지 않는다|eax가 0이 된다|cmp는 차이에 따라 플래그를 설정합니다. 두 값이 같으면 ZF가 1이 되어 je가 분기합니다.
+F01|1|리틀 엔디언|낮은 주소 → 높은 주소/34 12|두 바이트를 리틀 엔디언 정수로 읽으면?|0x1234|0x3412|0x46|낮은 주소의 34가 하위 바이트입니다.
+F02|1|호출 규약과 인자|Linux x86-64 · System V ABI/mov edi, 6/mov esi, 9/call sum|첫 번째 int 인자는?|6|9|15|일반적인 정수 인자는 rdi, rsi 순서로 전달합니다. int는 하위 32비트를 사용합니다.
+F03|1|함수 호출과 복귀|0x1000  call f/0x1005  mov ebx, eax|f가 정상 복귀할 위치는?|0x1005|0x1000|f의 첫 명령|call은 다음 명령의 주소를 스택에 저장하고 ret은 그 주소로 돌아갑니다.
+F04|1|스택 프레임|rbp = 0x1020/지역 변수 위치 = rbp - 0x10|변수의 주소는?|0x1010|0x1030|0x1000|기준 주소에서 16바이트를 뺍니다. 주소 간격과 저장된 값은 별개입니다.
+F05|1|2의 보수|1111 1110|8비트 부호 있는 2의 보수 정수로 읽으면?|-2|254|-1|부호 없는 값 254에서 256을 빼면 -2입니다.
+R01|2|함수의 역할 추론|lea eax, [rdi+rdi*2]/ret|edi에 작은 양의 정수 x가 들어 있다면 반환값은?|3x|2x|주소 x의 내용|lea의 계산식은 정수 산술에도 쓰입니다. x + 2x입니다.
+R02|2|조건문 복원|cmp edi, 10/jl small|부호 있는 int x가 edi에 있을 때 small로 가는 조건은?|x < 10|x <= 10|x == 10|jl은 부호 있는 비교에서 왼쪽이 더 작을 때 분기합니다.
+R03|2|반복 횟수 세기|mov ecx, 3/again: dec ecx/jne again|dec 실행 횟수는?|3회|2회|4회|ecx는 2, 1, 0 순으로 바뀝니다. 0에서 반복이 끝납니다.
+R04|2|문자열 읽기|16진수 바이트 41 42 00 43|C 문자열로 읽은 결과는?|AB|ABC|BA|ASCII 41과 42는 A와 B입니다. 첫 널 문자에서 끝납니다.
+R05|2|ELF 섹션 구별|.text   .rodata   .bss|일반적으로 실행 명령을 담는 섹션은?|.text|.rodata|.bss|.text는 코드, .rodata는 읽기 전용 데이터, .bss는 초기값이 0인 전역·정적 객체 등에 쓰입니다.
+S02|3|배열 끝 경계|int a[8]|마지막 유효 인덱스는?|7|8|9|0부터 시작해 여덟 칸이므로 7에서 끝납니다.
+S03|3|음수 인덱스 검사|int i, a[8]|a[i]를 읽기 전 필요한 범위 검사는?|0 <= i && i < 8|i < 8|0 <= i && i <= 8|음수와 8 이상을 모두 제외해야 합니다.
+S05|3|초기화와 분기|int x;/if (ready) x = 1;/return x;|지역 변수 x를 모든 경로에서 확실히 초기화하려면?|선언할 때 0으로 초기화|조건을 반대로 변경|변수 이름 변경|ready가 거짓이어도 x에 정의된 값이 있어야 합니다.
+I03|3|정수 변환|uint16_t n = 300;/uint8_t m = n;|m에 저장되는 값은?|44|300|255|부호 없는 8비트 변환 결과는 300을 256으로 나눈 나머지입니다.
+H03|3|객체 수명과 포인터|p는 유효한 동적 할당 주소/q = p;/free(p);|해제 직후 같은 객체를 읽어도 되는 포인터는?|둘 다 불가|q만 가능|p만 가능|두 포인터가 같은 객체를 가리켰습니다. 해제 후에는 그 객체의 수명이 끝납니다.`.split('\n').map(s=>s.split('|'))
+const $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const key='seclab.study.1',init=()=>({version:1,items:bank.map(([id,t,title])=>({id,t:+t,title})),records:{}})
+let db=init(),page=0,filter=-1,editing=false
+function valid(d){return d?.version===1&&Array.isArray(d.items)&&d.items.length>0&&d.items.every(x=>/^[A-Z][0-9]+$/.test(x.id)&&typeof x.title==='string'&&[0,1,2,3].includes(x.t))&&new Set(d.items.map(x=>x.id)).size===d.items.length&&d.records&&typeof d.records==='object'&&!Array.isArray(d.records)&&Object.values(d.records).every(r=>r&&typeof r==='object'&&(!r.note||typeof r.note==='string'))}
+try{let d=JSON.parse(localStorage.getItem(key));if(valid(d))db=d;$('status').textContent='● 이 브라우저에 저장'}catch{$('status').textContent='임시 모드 · 백업 필요'}
+function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{$('status').textContent='저장 실패 · 백업 필요'}}
+const rec=x=>db.records[x.id]??={},active=()=>db.items.filter(x=>!x.off),done=a=>a.filter(x=>rec(x).done).length,pct=a=>a.length?Math.round(done(a)*100/a.length):0
+function go(i,f=-1){page=i;filter=f;editing=false;render();scrollTo(0,0)}
+function line(x){let r=rec(x),i=db.items.indexOf(x)
+return `<div class="row line" style="--c:${colors[x.t]}"><span class=tag>${x.id}</span><div class=grow>${esc(x.title)}<br><small>${x.off?'제외됨':r.done?'✓ 완료':'미완료'} ${r.review?' · 복습 필요':''} ${r.note?' · 메모 있음':''} ${r.imported?' · 기존 기록':''}</small></div>${editing?`<button onclick="move(${i},-1)">↑</button><button onclick="move(${i},1)">↓</button><button onclick="edit(${i})">수정</button><button onclick="toggle(${i})">${x.off?'복원':'제외'}</button>`:`<button onclick="study(${i})">${r.done?'다시 보기':'학습하기'} →</button>`}</div>`}
+function render(){
+let a=active(),q=a.filter(x=>rec(x).review),next=q[0]||a.find(x=>!rec(x).done),list=(editing?db.items:a).filter(x=>filter<0||x.t===filter)
+$('nav').innerHTML=['오늘','커리큘럼','복습 '+q.length,'기록 이전'].map((n,i)=>`<button class="${page===i?'active':''}" onclick="go(${i})">${n}</button>`).join('')
+$('view').innerHTML=[`<article class="hero row"><div class=ring style="--p:${pct(a)}%"><strong>${pct(a)}%</strong></div><div class=grow><small>전체 ${done(a)} / ${a.length} 완료　·　${q.length?'오답 먼저':'다음 학습'}</small><h1>${next?esc(next.title):'모든 단원 완료'}</h1><small>${next?tracks[next.t]+'　/　'+next.id:'커리큘럼에서 다시 연습할 수 있어요.'}</small></div><button onclick="${next?'study('+db.items.indexOf(next)+')':'go(1)'}">${next?'시작하기':'전체 보기'} →</button></article><div class=grid>${tracks.map((n,t)=>{let b=a.filter(x=>x.t===t);return `<button style="--c:${colors[t]}" onclick="go(1,${t})"><span style="color:var(--c)">${n}</span><progress max=100 value=${pct(b)}></progress><strong>${pct(b)}%</strong>　<small>${done(b)} / ${b.length} 완료</small></button>`}).join('')}</div><section class=card><h2>오늘의 미션 <small>최대 3단원</small></h2>${[...q,...a.filter(x=>!rec(x).done&&!rec(x).review)].slice(0,3).map(line).join('')||'모두 마쳤어요.'}</section>`,
+`<div class=row><h2 class=grow>커리큘럼</h2><button onclick="edit(-1)">+ 단원 추가</button><button onclick="editing=!editing;render()">${editing?'편집 끝내기':'순서 · 구성 편집'}</button></div><select onchange="filter=+this.value;render()">${['전체',...tracks].map((n,i)=>`<option value=${i-1} ${i-1===filter?'selected':''}>${n}</option>`).join('')}</select><section class=card>${list.map(line).join('')||'활성 단원이 없습니다.'}</section>`,
+`<article><h2>다시 풀 문제</h2>${q.map(line).join('')||'오답이나 복습 표시한 단원이 여기에 쌓입니다.'}</article><article><h2>내 학습 메모</h2>${a.filter(x=>rec(x).note).map(x=>line(x)+'<div style="white-space:pre-wrap">'+esc(rec(x).note)+'</div>').join('')||'학습 화면에서 기록해 보세요.'}</article>`,
+`<article><h2>기존 pwn.seclab 진도 합치기</h2><p>Academy 또는 Preview의 진도 코드 백업에서 복사한 PWN3 코드를 붙여 넣으세요. 두 코드를 차례로 불러와도 중복 집계되지 않습니다. 같은 ID의 완료 기록만 가져옵니다. 가이드 진행, 연구 로그, 다른 단원은 이전되지 않습니다.</p><textarea id=code placeholder="PWN3:…"></textarea><button onclick="merge()">진도 합치기</button><p id=result></p></article><article><h2>통합 콘솔 백업</h2><p>현재 구성, 메모, 오답과 완료 기록을 JSON으로 보관합니다. 자동 기기 동기화는 지원하지 않습니다.</p><button onclick="backup()">백업 저장</button><label>백업으로 전체 복원 <input type=file accept=".json" onchange="restore(this)"></label></article>`][page]
+}
+const m=$('modal')
+function show(s){m.innerHTML=s;m.showModal()}
+function closeModal(){m.close();save();render()}
+m.oncancel=()=>{save();render()}
+function study(i){
+let x=db.items[i],r=rec(x),b=bank.find(z=>z[0]===x.id)
+show(`<div class=row><span class="tag grow">${tracks[x.t]} / ${x.id}</span><button onclick="closeModal()">닫기</button></div><h2>${esc(x.title)}</h2>${b?`<pre>${esc(b[3]).replaceAll('/','<br>')}</pre><b>${esc(b[4])}</b><p></p>${[5,6,7].sort(()=>Math.random()-.5).map(j=>`<button class=choice data-j=${j}>${esc(b[j])}</button>`).join('')}<div id=feedback role=status></div>`:`<p>${esc(x.desc||'학습한 내용을 아래에 정리하세요.')}</p><button id=complete>${r.done?'완료 취소':'학습 완료'}</button>`}<label>학습 메모<textarea id=note placeholder="내 말로 한 줄 설명하기">${esc(r.note||'')}</textarea></label><label><input type=checkbox id=review ${r.review?'checked':''}> 복습 목록에 넣기</label><button class=primary onclick="closeModal()">저장하고 닫기</button>`)
+$('note').oninput=e=>{r.note=e.target.value;save()}
+$('review').onchange=e=>{r.review=e.target.checked;save()}
+if(!b){$('complete').onclick=()=>{r.done=!r.done;if(r.done)r.review=false;closeModal()};return}
+for(let c of m.querySelectorAll('.choice'))c.onclick=()=>{
+let ok=c.dataset.j==='5'
+if(ok)r.done=true
+r.review=!ok;$('review').checked=!ok;save()
+for(let el of m.querySelectorAll('.choice')){el.disabled=true;if(el.dataset.j==='5')el.style='opacity:1;background:#daf4e8'}
+$('feedback').innerHTML='<b>'+(ok?'정답 · 완료':'오답 · 복습에 추가')+'</b><br>'+esc(b[8])
+}
+}
+function move(i,dir){let j=i+dir;while(db.items[j]&&filter>=0&&db.items[j].t!==filter)j+=dir;if(!db.items[j])return;[db.items[i],db.items[j]]=[db.items[j],db.items[i]];save();render()}
+function toggle(i){let x=db.items[i];if(!x.off&&active().length===1)return alert('활성 단원이 하나 필요합니다.');x.off=!x.off;save();render()}
+function edit(i){
+let x=db.items[i]||{id:'U'+Date.now(),t:Math.max(0,filter),title:''}
+show(`<h2>단원 편집</h2><select id=track>${tracks.map((n,t)=>`<option value=${t} ${t===x.t?'selected':''}>${n}</option>`).join('')}</select><label>단원명 <input id=titleInput value="${esc(x.title)}"></label>${x.id.startsWith('U')?'<label>학습 목표 또는 과제<textarea id=desc>'+esc(x.desc||'')+'</textarea></label>':'<p>기본 문제와 기존 진도는 유지됩니다.</p>'}<button id=commit class=primary>저장</button> <button onclick="m.close()">취소</button>`)
+$('commit').onclick=()=>{let name=$('titleInput').value.trim();if(!name)return alert('단원명을 입력하세요.');x.title=name;x.t=+$('track').value;if($('desc'))x.desc=$('desc').value;if(i<0)db.items.push(x);if(filter>=0)filter=x.t;closeModal()}
+}
+function merge(){
+try{let s=$('code').value.trim();if(!s.startsWith('PWN3:'))throw Error()
+let d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.slice(5)),c=>c.charCodeAt(0))))
+if(d.v!==3||!d.best||typeof d.best!=='object')throw Error()
+let n=0,skip=0
+for(let [id,v] of Object.entries(d.best)){if(!(v>=1))continue
+let x=db.items.find(x=>x.id===id&&/^[FSIH]/.test(id))
+if(!x){skip++;continue}let r=rec(x);if(!r.done)n++;r.done=true;r.imported=true}
+save();$('code').value='';$('result').textContent='새로 완료 '+n+'개 · 대응 단원이 없어 제외 '+skip+'개'
+}catch{$('result').textContent='진도 코드를 확인하세요.'}}
+function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='SecLab-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+async function restore(el){if(!el.files.length)return;try{let d=JSON.parse(await el.files[0].text());if(!valid(d))throw Error();if(confirm('이 기기의 현재 기록과 구성을 백업으로 교체할까요?')){db=d;save();go(0)}}catch{alert('통합 콘솔 백업을 선택하세요.')}el.value=''}
+render()
+</script></html>
