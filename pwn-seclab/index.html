@@ -170,6 +170,57 @@
     .stack-t td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}
     .stack-t td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut)}
   }
+  /* 상세 시각화(디버거 보기) */
+  .card>h3.vh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:6px}
+  .btn.mini{min-height:30px;padding:4px 9px;font-size:11.5px}
+  .fl{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+  .fld{margin-bottom:8px}
+  .dl{display:block;padding:0 6px;border-radius:4px;white-space:pre-wrap}
+  .dl.h{color:var(--mut)}
+  .dl .pc{display:inline-block;width:1.2em;color:var(--grn)}
+  .dl .ad{color:var(--mut)}
+  .dl.cur{background:#10281a;box-shadow:inset 3px 0 0 var(--grn);color:var(--ink)}
+  .dl.rng{background:#0f1c2a;box-shadow:inset 3px 0 0 var(--cyn)}
+  .dpan{margin-top:10px}
+  .dpan h4{margin:0 0 4px;font-size:11.5px;color:var(--dim);font-weight:500}
+  .dreg{margin-bottom:0;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .dreg span{overflow-wrap:anywhere}
+  .dreg span span{border:0;background:none;padding:0;border-radius:0}
+  .drow .nm:empty{display:none}
+  .dreg span.chg{border-color:#6b5a2f;background:#17130a}
+  .old{color:var(--mut);text-decoration:line-through}
+  .new{color:var(--ylw);font-weight:600}
+  .dmem{position:relative;display:flex;flex-direction:column;gap:2px;padding-right:84px}
+  .drow{display:grid;grid-template-columns:8.6em minmax(0,1fr) minmax(0,11em);gap:6px;align-items:center;border:1px solid var(--line);border-radius:5px;padding:3px 7px;background:var(--panel2);font-size:11.5px;min-height:28px;transition:background .3s}
+  .drow .ad{color:var(--mut);font-size:10.5px}
+  .drow .v{overflow-wrap:anywhere}
+  .drow .nm{color:var(--dim);font-size:10.5px;text-align:right}
+  .drow.dead{opacity:.42}
+  .drow.c-ret{border-left:3px solid var(--grn)}
+  .drow.c-can{border-left:3px solid var(--ylw)}
+  .drow.c-hot{border-left:3px solid var(--red)}
+  .drow.c-bad .v{color:var(--red)}
+  .drow.c-fr{border-style:dashed}
+  .drow.c-rd{box-shadow:inset 0 0 0 1px var(--cyn)}
+  .drow.chg{border-color:#6b5a2f;background:#17130a}
+  .dptr{position:absolute;right:0;width:80px;font-size:11px;line-height:16px;color:var(--cyn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:top .4s ease;font-weight:600}
+  .dptr.p-rbp{color:var(--mag)} .dptr.p-ssp{color:var(--ylw)} .dptr.p-s,.dptr.p-a{color:var(--grn)} .dptr.p-m{color:var(--ylw)}
+  .dbyt{display:inline-flex;gap:2px;flex-wrap:wrap}
+  .dbyt i{font-style:normal;border:1px solid var(--line);border-radius:3px;padding:0 3px;font-size:10.5px;background:#0a0e15}
+  .dchain{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:11.5px;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--panel2);margin-bottom:3px}
+  .dchain.chg{border-color:#6b5a2f;background:#17130a}
+  .dchain .nd{border:1px solid #2b3647;border-radius:4px;padding:0 6px;background:#0a0e15}
+  .dchain .ar{color:var(--mut)}
+  .dpred{border:1px solid #245a6b;border-left:3px solid var(--cyn);background:#0d1822;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:12.5px}
+  .dopts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .dfb{font-size:12px;margin-bottom:8px;padding:6px 9px;border:1px dashed var(--line);border-radius:8px}
+  .dsub{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+  @media(max-width:600px){
+    .drow{grid-template-columns:auto minmax(0,1fr)}
+    .drow .nm{grid-column:1/-1;text-align:left}
+    .dmem{padding-right:64px} .dptr{width:62px;font-size:10.5px}
+  }
+  @media (prefers-reduced-motion:reduce){.dptr,.drow{transition:none}}
 </style>
 </head>
 <body>
@@ -225,7 +276,7 @@
       <div class="grid">
         <div class="col">
           <div class="card"><h3 id="xsrcT">대상 코드</h3><div class="body src"><pre id="xsrc"></pre></div></div>
-          <div class="card"><h3>시각화</h3><div class="body" id="xviz"></div></div>
+          <div class="card"><h3 class="vh"><span>시각화</span><span id="xvizH"></span></h3><div class="body" id="xviz"></div></div>
         </div>
         <div class="col">
           <div class="card"><h3>문제 (자가 채점)</h3><div class="body">
@@ -263,7 +314,7 @@ const hx2=x=>Number(x).toString(16).padStart(2,"0");
 
 /* ================= 저장소 (localStorage + 계정 동기화) ================= */
 const KEY="pwnseclab.v3";
-const S={v:3,lid:"",best:{},tier:{},streak:{},gdone:{},logs:[],pp:{},scaf:"auto",last:"F01",upd:0};
+const S={v:3,lid:"",best:{},tier:{},streak:{},gdone:{},logs:[],pp:{},scaf:"auto",last:"F01",upd:0,det:false,dbytes:false,fade:{}};
 let storeOK=false;
 function loadLocal(){
   try{const j=localStorage.getItem(KEY); if(j){const o=JSON.parse(j); if(o&&o.v===3) Object.assign(S,o); if(!S.gdone) S.gdone={};} storeOK=true;}
@@ -283,7 +334,7 @@ function mergeIn(o){
   if(!o||o.v!==3) return;
   for(const k in o.best) S.best[k]=Math.max(S.best[k]||0,o.best[k]||0);
   if(!S.gdone) S.gdone={}; for(const k in (o.gdone||{})) if(o.gdone[k]) S.gdone[k]=1;
-  if((o.upd||0)>(S.upd||0)){ Object.assign(S.tier,o.tier); Object.assign(S.streak,o.streak); if(o.scaf) S.scaf=o.scaf; if(o.last) S.last=o.last; }
+  if((o.upd||0)>(S.upd||0)){ Object.assign(S.tier,o.tier); Object.assign(S.streak,o.streak); if(o.scaf) S.scaf=o.scaf; if(o.last) S.last=o.last; if(o.fade) S.fade=Object.assign(S.fade||{},o.fade); if(o.det!=null) S.det=o.det; }
   if(!S.lid&&o.lid) S.lid=o.lid;
   for(const ph in (o.pp||{})){ if(!S.pp[ph]||(o.pp[ph].ts||0)>(S.pp[ph].ts||0)) S.pp[ph]=o.pp[ph]; }
   const seen=new Set(S.logs.map(e=>e.ts+"|"+e.lv+"|"+e.q));
@@ -649,6 +700,274 @@ const regsV=o=>'<div class="regs">'+Object.entries(o).map(([k,v])=>`<span><b>${k
 const bytesV=(a0,arr,cls)=>'<div class="bytes">'+arr.map((v,i)=>`<div class="${(cls&&cls[i])||""}"><small>+${i}</small>${v}</div>`).join("")+"</div>"+`<div class="note" style="margin-top:4px">왼쪽 칸이 낮은 주소 (${H(a0)}부터)</div>`;
 const tbl=(head,rows)=>'<div class="scroll"><table class="t"><thead><tr>'+head.map(h=>`<th>${h}</th>`).join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map(c=>`<td>${c}</td>`).join("")+"</tr>").join("")+"</tbody></table></div>";
 const scN=(sc,html)=>sc?`<div class="sc">도움말 · ${html}</div>`:"";
+/* ================= 상세 시각화(디버거식) 데이터 도우미 =================
+   det = {lst:[{a,s}|{h}], steps:[스냅숏], ck:[구간 끝 g], gl:[[용어,풀이]]}
+   스냅숏 = {g(명령 번호), ln(목록 줄), op(명령), sub(미세 단계), t(설명), f(예측 초점), alt(오답 후보), P:[패널]}
+   패널: {k:"regs",ti,v} | {k:"mem",ti,rows:[{a,n,v,c}],ptr,top,desc,fold} | {k:"chain",ti,L:[[머리,[노드]]],nonull} | {k:"html",h} */
+function Rec(){
+  const steps=[]; let g=0, cur={ln:0,op:null};
+  return {steps,
+    start(ln,t,P){ cur={ln,op:null}; steps.push({g:0,ln,op:null,sub:"실행 전",t,P}); },
+    ins(ln,op,f,alt){ g++; cur={ln,op,f,alt}; },
+    snap(sub,t,P){ steps.push({g,ln:cur.ln,op:cur.op,sub,t,f:cur.f,alt:cur.alt,P}); }};
+}
+function SSim(o){
+  const R=Object.assign({},o.R), M=Object.assign({},o.M||{}), N=Object.assign({},o.N||{}), C=Object.assign({},o.C||{}), rec=Rec();
+  const panels=xp=>{
+    const rows=[]; for(let a=o.hi;a>=o.lo;a-=8) rows.push({a,n:N[a]||"",v:M[a],c:C[a]||""});
+    const P=[{k:"regs",ti:"레지스터",v:Object.assign({},R)},{k:"mem",ti:o.ti||"스택 (위쪽 = 높은 주소)",rows,ptr:{rsp:R.rsp,rbp:R.rbp},top:"rsp",desc:true,fold:o.fold}];
+    return P.concat(o.extra?o.extra(R,M,N,C):[],xp||[]);
+  };
+  return {R,M,N,C,steps:rec.steps,
+    start(ln,t){ rec.start(ln,t,panels()); },
+    ins:rec.ins,
+    snap(sub,t,xp){ rec.snap(sub,t,panels(xp)); }};
+}
+const GL_STACK=[["rip","다음에 실행할 명령이 있는 주소. '지금 읽고 있는 줄'을 가리키는 책갈피"],["rsp","스택의 맨 위(가장 낮은 주소) 칸을 가리키는 손가락. push하면 아래로, pop하면 위로 움직임"],["rbp","지금 함수 칸(프레임)의 기준점. 지역 변수는 [rbp−8], [rbp−0x10]처럼 여기서 얼마나 떨어졌는지로 찾음"],["스택","접시 쌓기처럼 맨 위에만 넣고 빼는 메모리. x86에서는 높은 주소에서 낮은 주소 쪽으로 자람"],["[rsp]","rsp가 가리키는 주소에 들어 있는 8바이트 값 (대괄호 = 그 주소의 내용)"],["리틀 엔디언","정수를 메모리에 둘 때 작은 자리 바이트부터 낮은 주소에 놓는 방식. 0x401155 → 55 11 40 00 …"]];
+const GL_HEAP=[["힙","malloc으로 빌리고 free로 돌려주는 메모리. 크기를 실행 중에 정할 수 있음"],["청크","malloc이 돌려주는 메모리 한 덩어리. 앞에 크기 정보(헤더)가 붙음"],["tcache","같은 크기의 해제된 청크를 모아 두는 목록. 마지막에 넣은 것이 먼저 나옴(LIFO)"],["머리(head)","목록의 맨 앞 청크. 다음 malloc이 꺼내 가는 자리"],["next","해제된 청크 안에 적힌 '목록의 다음 청크' 주소"],["포인터","메모리 주소를 담은 변수. free해도 변수 값은 그대로 남음"]];
+const DET={};
+/* F03: call → 프롤로그 → leave → ret */
+DET.F03=({rsp0,rbp0,c,ret,fn})=>{
+  const lst=[{h:"; main"},{a:c,s:"call vuln        ; 5바이트 명령"},{a:ret,s:"mov  eax, 0"},{h:`; vuln @ ${H(fn)}`},{a:fn,s:"push rbp"},{a:fn+1,s:"mov  rbp, rsp"},{a:fn+4,s:"sub  rsp, 0x40"},{a:null,s:"...              ; 함수 본문 (생략)"},{a:fn+0x2a,s:"leave"},{a:fn+0x2b,s:"ret"}];
+  const N={}; N[rsp0+0x10]="main의 지역 변수"; N[rsp0+8]="main의 지역 변수"; N[rsp0]="main 스택의 맨 위";
+  const M={}; M[rsp0+0x10]="(main 데이터)"; M[rsp0+8]="(main 데이터)"; M[rsp0]="(main 데이터)";
+  const s=SSim({R:{rip:c,rsp:rsp0,rbp:rbp0},M,N,hi:rsp0+0x10,lo:rsp0-0x50});
+  s.start(1,`rip가 <code>call vuln</code>을 가리킵니다(아직 실행 전). rsp는 main 스택의 맨 위 ${H(rsp0)}, rbp는 main 프레임의 기준점이라 이 창보다 위(${H(rbp0)})에 있습니다. 아래쪽 칸의 ??는 아직 아무도 쓰지 않은 '쓰레기 값'입니다.`);
+  s.ins(1,"call vuln",rsp0-8,[c,fn]);
+  s.R.rip=ret; s.snap("① 명령 읽기",`CPU가 5바이트짜리 call 명령을 읽는 순간 rip는 이미 <b>다음 명령 주소 ${H(ret)}</b>로 넘어갑니다. call이 스택에 넣는 '돌아올 주소'가 바로 이 값입니다.`);
+  s.R.rsp-=8; s.snap("② rsp −8","스택에 8바이트 자리를 만듭니다. 스택은 <b>낮은 주소 쪽(아래)</b>으로 자라서 rsp가 8만큼 작아집니다.");
+  s.M[s.R.rsp]=ret; s.N[s.R.rsp]="return address"; s.C[s.R.rsp]="ret"; s.snap("③ [rsp] ← rip",`새 맨 위 칸에 돌아올 주소 ${H(ret)}를 씁니다. 바이트 보기로 바꾸면 리틀 엔디언(작은 자리 먼저)으로 놓인 것을 볼 수 있습니다.`);
+  s.R.rip=fn; s.snap("④ rip ← vuln",`vuln의 첫 명령 ${H(fn)}으로 점프합니다. 이제 vuln이 실행됩니다.`);
+  s.ins(4,"push rbp","rsp");
+  s.R.rsp-=8; s.snap("① rsp −8","push도 call과 같은 순서입니다. 먼저 자리를 만들고(rsp −8)…");
+  s.M[s.R.rsp]=rbp0; s.N[s.R.rsp]="saved rbp (main의 rbp)"; s.R.rip=fn+1; s.snap("② [rsp] ← rbp",`…main의 rbp 값 ${H(rbp0)}를 저장합니다. 나중에 main으로 돌아갈 때 이 값으로 rbp를 되돌립니다.`);
+  s.ins(5,"mov  rbp, rsp","rbp");
+  s.R.rbp=s.R.rsp; s.R.rip=fn+4; s.snap("① rbp ← rsp","rbp를 지금의 rsp 위치로 옮깁니다. 여기가 vuln 프레임의 <b>기준점</b>이 됩니다. 기준점 바로 위(+8)에 return address가 있다는 점을 기억하세요.");
+  s.ins(6,"sub  rsp, 0x40","rsp");
+  s.R.rsp-=0x40; for(let k=8;k<=0x40;k+=8) s.N[s.R.rbp-k]=`지역 변수 [rbp-${H(k)}]`; s.R.rip=fn+8;
+  s.snap("① rsp −0x40","지역 변수용으로 0x40 = 64바이트를 한 번에 잡습니다. 값은 지우지 않으므로 여전히 ??(쓰레기 값)입니다. 버퍼가 이 영역에 있고, 그 <b>위쪽</b>에 saved rbp와 return address가 있습니다.");
+  s.ins(7,"... (함수 본문)",null);
+  s.R.rip=fn+0x2a; s.snap("본문","함수 본문은 이 실습에서 생략합니다. 본문이 끝나면 rip가 leave에 도착합니다.");
+  s.ins(8,"leave","rbp");
+  s.R.rsp=s.R.rbp; s.snap("① mov rsp, rbp","leave의 앞 절반: rsp를 기준점으로 올려 지역 변수 영역을 <b>한 번에 버립니다</b>. 값이 지워지지는 않고 '맨 위보다 아래'가 되어 흐리게 남습니다.");
+  s.R.rbp=s.M[s.R.rsp]; s.snap("② pop rbp: rbp ← [rsp]",`leave의 뒤 절반(pop rbp)의 시작: 맨 위 칸의 saved rbp ${H(rbp0)}를 rbp로 되돌립니다. rbp 화살표가 창 위쪽 main 프레임으로 돌아갑니다.`);
+  s.R.rsp+=8; s.R.rip=fn+0x2b; s.snap("③ rsp +8","pop은 값을 꺼낸 뒤 rsp를 8 올립니다. 이제 맨 위 칸이 return address입니다. <b>ret이 꺼낼 값이 바로 여기</b>에 있습니다.");
+  s.ins(9,"ret","rip",[c,rsp0-8]);
+  s.R.rip=s.M[s.R.rsp]; s.snap("① rip ← [rsp]",`맨 위 8바이트 ${H(ret)}를 rip에 넣습니다. 이 칸이 버퍼 넘침으로 바뀌어 있었다면 rip가 공격자가 고른 주소가 됩니다(→ L1).`);
+  s.R.rsp+=8; s.snap("② rsp +8",`rsp가 ${H(rsp0)}, 즉 <b>call 이전 값</b>으로 돌아왔습니다.`);
+  s.ins(2,"main으로 복귀",null);
+  s.snap("완료","main의 <code>mov eax, 0</code>부터 이어서 실행됩니다. 아래 칸에 남은 값들은 다음 함수가 덮어쓸 때까지 그대로 있습니다(S05 초기화되지 않은 변수).");
+  return {lst,steps:s.steps,ck:[1,4,6,8],gl:GL_STACK};
+};
+/* F04: 프롤로그 → (카나리) → gets 넘침 → leave/ret */
+DET.F04=({N,X,pad,can})=>{
+  const R0=0x7fffffffe0b8, rbpM=R0+0x48, retM=0x401216, fn=0x401176, sz=X+16;
+  const CAN="0x5ac3e1d27f9b4c00", AA="0x4141414141414141";
+  const lst=[{h:"; vuln (main에서 call vuln 직후)"},{a:fn,s:"push rbp"},{a:fn+1,s:"mov  rbp, rsp"},{a:fn+4,s:`sub  rsp, ${H(sz)}`}];
+  if(can) lst.push({a:fn+8,s:"mov  rax, QWORD PTR fs:0x28   ; 카나리 원본"},{a:fn+0x11,s:"mov  QWORD PTR [rbp-0x8], rax"});
+  const b=can?fn+0x15:fn+8;
+  lst.push({a:b,s:`lea  rax, [rbp-${H(X)}]      ; buf`},{a:b+4,s:"mov  rdi, rax"},{a:b+7,s:"call gets"});
+  if(can) lst.push({a:b+12,s:"mov  rdx, QWORD PTR [rbp-0x8]"},{a:b+16,s:"sub  rdx, QWORD PTR fs:0x28   ; 같으면 0"},{a:b+25,s:"jne  __stack_chk_fail"});
+  lst.push({a:b+(can?27:12),s:"leave"},{a:b+(can?28:13),s:"ret"});
+  const L=k=>lst.findIndex(x=>x.s&&x.s.startsWith(k));
+  const rbp=R0-8, bufA=rbp-X, lo=rbp-sz, topBuf=rbp-(can?16:8);
+  const Nm={}, Mm={}, Cm={};
+  Nm[R0+8]="main의 지역 변수"; Mm[R0+8]="(main 데이터)"; Nm[R0]="return address (main으로)"; Mm[R0]=retM; Cm[R0]="ret";
+  const fold=[]; const nRows=(topBuf-bufA)/8+1;
+  if(nRows>4) fold.push([bufA+16,topBuf-8,`buf 중간 ${nRows-3}칸`]);
+  const s=SSim({R:{rip:fn,rsp:R0,rbp:rbpM,rax:"?",rdi:"?",rdx:"?"},M:Mm,N:Nm,C:Cm,hi:R0+8,lo,fold});
+  s.start(1,`main이 <code>call vuln</code>을 막 실행한 상태입니다. 맨 위 칸 ${H(R0)}에 main으로 돌아갈 주소가 있습니다. 이 칸이 오버플로우의 <b>목표</b>입니다.`);
+  s.ins(1,"push rbp","rsp");
+  s.R.rsp-=8; s.snap("① rsp −8","자리를 만들고…");
+  s.M[rbp]=rbpM; s.N[rbp]="saved rbp"; s.R.rip=fn+1; s.snap("② [rsp] ← rbp","main의 rbp를 저장합니다.");
+  s.ins(2,"mov  rbp, rsp","rbp");
+  s.R.rbp=rbp; s.R.rip=fn+4; s.snap("① rbp ← rsp",`기준점 rbp = ${H(rbp)}. 이제 <b>[rbp+8] = return address</b>, [rbp+0] = saved rbp 입니다.`);
+  s.ins(3,`sub  rsp, ${H(sz)}`,"rsp");
+  s.R.rsp=lo;
+  for(let a=lo;a<rbp;a+=8){ const o=rbp-a; s.N[a]=`[rbp-${H(o)}]`; }
+  for(let a=bufA;a<=topBuf;a+=8){ const i=a-bufA; s.N[a]=i<N?`buf[${i}..${Math.min(i+7,N-1)}] · [rbp-${H(rbp-a)}]`:`여유 공간 (정렬) · [rbp-${H(rbp-a)}]`; }
+  s.R.rip=can?fn+8:b; s.snap(`① rsp −${H(sz)}`,`지역 변수 공간 ${sz}바이트를 잡습니다. 소스에서는 buf가 ${N}바이트지만 컴파일러는 <b>[rbp-${H(X)}]</b>부터 쓰도록 정했습니다(정렬${pad?"·여유 공간":""}${can?"·카나리":""} 때문). 오프셋은 이 숫자로 계산합니다.`);
+  if(can){
+    s.ins(L("mov  rax, QWORD PTR fs"),"mov  rax, fs:0x28","rax");
+    s.R.rax=CAN; s.R.rip=fn+0x11; s.snap("① rax ← 카나리 원본","스레드 영역(fs:0x28)에 보관된 무작위 카나리 값을 가져옵니다. 맨 아래 바이트가 00이라 문자열 출력으로 새기 어렵습니다(M03).");
+    s.ins(L("mov  QWORD PTR [rbp-0x8]"),"mov  [rbp-0x8], rax",rbp-8,[0,rbpM]);
+    s.M[rbp-8]=CAN; s.N[rbp-8]="canary [rbp-0x8]"; s.C[rbp-8]="can"; s.R.rip=b; s.snap("① [rbp-0x8] ← rax","카나리를 saved rbp 바로 아래에 둡니다. buf에서 위로 넘치면 return address보다 <b>카나리를 먼저</b> 밟게 됩니다.");
+  }
+  s.ins(L("lea"),`lea  rax, [rbp-${H(X)}]`,"rax");
+  s.R.rax=bufA; s.R.rip=b+4; s.snap("① rax ← rbp−"+H(X),`lea는 메모리를 읽지 않고 <b>주소 계산</b>만 합니다. rax = ${H(rbp)} − ${H(X)} = ${H(bufA)} = buf의 시작 주소.`);
+  s.ins(L("mov  rdi"),"mov  rdi, rax","rdi");
+  s.R.rdi=bufA; s.R.rip=b+7; s.snap("① rdi ← rax","gets의 첫 번째 인자(rdi)로 buf 주소를 넘깁니다(F02 호출 규약).");
+  s.ins(L("call gets"),`call gets  (입력 "A" × ${X+16})`,R0,[retM,"0x0000000000000041"]);
+  const pw=a=>{ s.M[a]=AA; };
+  for(let a=bufA;a<=topBuf;a+=8) pw(a);
+  s.snap("① buf 채우기",`gets는 길이를 검사하지 않고 buf 시작 ${H(bufA)}부터 <b>높은 주소 쪽(위)</b>으로 씁니다. 입력은 ${X+16}바이트인데 buf는 ${N}바이트뿐입니다. A = 0x41.`);
+  if(can){ s.M[rbp-8]=AA; s.snap("② 카나리 덮임",`buf 시작에서 ${X-8}바이트 지점(카나리)을 넘었습니다. 카나리가 0x4141…로 바뀌었습니다.`); }
+  s.M[rbp]=AA; s.snap(`${can?"③":"②"} saved rbp 덮임`,`buf 시작에서 ${X}바이트 지점 = saved rbp.`);
+  s.M[R0]=AA; s.C[R0]="ret bad"; s.snap(`${can?"④":"③"} return address 덮임`,`buf 시작에서 <b>${X+8}바이트</b> 지점 = return address. 이 8바이트를 win 주소로 바꾸면 ret2win(L1)이 됩니다.`);
+  if(can){
+    s.ins(L("mov  rdx"),"mov  rdx, [rbp-0x8]","rdx",[CAN]);
+    s.R.rdx=AA; s.snap("① rdx ← 스택의 카나리","함수가 끝나기 전에 스택에 있는 카나리를 다시 읽습니다.");
+    s.ins(L("sub  rdx"),"sub  rdx, fs:0x28","rdx",["0"]);
+    s.R.rdx="0 아님"; s.snap("① 원본과 비교",`0x4141414141414141 − ${CAN} ≠ 0 → 값이 바뀌었습니다.`);
+    s.ins(L("jne"),"jne __stack_chk_fail",null);
+    s.snap("① 탐지","<span class='bad'>*** stack smashing detected ***: terminated</span><br>ret에 도달하기 전에 프로그램이 멈춥니다. 카나리 값을 모르면 return address까지 갈 수 없습니다(→ L2).",[{k:"html",h:'<div class="term" style="min-height:0"><span class="bad">*** stack smashing detected ***: terminated\nAborted (core dumped)</span></div>'}]);
+  } else {
+    s.ins(L("leave"),"leave","rbp");
+    s.R.rsp=rbp; s.snap("① mov rsp, rbp","지역 변수 영역을 버립니다.");
+    s.R.rbp=AA; s.R.rsp=rbp+8; s.snap("② pop rbp","덮인 saved rbp(0x4141…)가 rbp로 들어갑니다.");
+    s.ins(L("ret"),"ret","rip");
+    s.R.rip=AA; s.R.rsp=R0+8; s.snap("① rip ← [rsp]","덮인 return address가 rip가 됩니다. 0x4141414141414141은 올바른 주소가 아니므로 <span class='bad'>Segmentation fault</span>. 이 자리에 win 주소를 넣으면 win이 실행됩니다.",[{k:"html",h:'<div class="term" style="min-height:0"><span class="bad">Segmentation fault (core dumped)</span></div>'}]);
+  }
+  return {lst,steps:s.steps,gl:GL_STACK};
+};
+/* M04: 섀도 스택 */
+DET.M04=({ret,bad})=>{
+  const c=ret-5, fn=0x401186, rsp0=0x7fffffffe0b0, rbp0=rsp0+0x30, ssp0=0x7ffff7fe9ff8, AA="0x4141414141414141";
+  const lst=[{h:"; main"},{a:c,s:"call vuln"},{a:ret,s:"mov  eax, 0"},{h:`; vuln @ ${H(fn)}`},{a:fn,s:"endbr64           ; IBT 표시"},{a:fn+4,s:"push rbp ; mov rbp, rsp ; sub rsp, 0x40"},{a:fn+0x10,s:"lea rdi, [rbp-0x40] ; call gets"},{a:fn+0x1d,s:"leave"},{a:fn+0x1e,s:"ret"}];
+  const SS={}; SS[ssp0]="(이전 복귀 주소)";
+  const M={}; M[rsp0]="(main 데이터)"; const N={}; N[rsp0]="main 스택의 맨 위";
+  const s=SSim({R:{rip:c,rsp:rsp0,rbp:rbp0,ssp:ssp0},M,N,hi:rsp0,lo:rsp0-0x50,fold:[[rsp0-0x48,rsp0-0x20,"buf 중간 6칸"]],
+    extra:(R,M2)=>[{k:"mem",ti:"섀도 스택 (CPU만 쓸 수 있는 별도 페이지)",rows:[ssp0,ssp0-8].map(a=>({a,n:a===ssp0?"이전 복귀 주소":"복귀 주소 사본",v:M2[a]!==undefined?M2[a]:SS[a],c:a===ssp0-8&&M2[a]!==undefined?"ret":""})),ptr:{ssp:R.ssp},top:"ssp",desc:true}]});
+  s.start(1,"섀도 스택(SHSTK)이 켜진 프로그램입니다. 오른쪽 아래 섀도 스택은 일반 mov 명령으로는 쓸 수 없고 call/ret만 건드립니다. ssp = 섀도 스택 포인터.");
+  s.ins(1,"call vuln",ssp0-8,[bad,c]);
+  s.R.rip=ret; s.R.rsp-=8; s.M[s.R.rsp]=ret; s.N[s.R.rsp]="return address"; s.C[s.R.rsp]="ret";
+  s.snap("① 일반 스택에 push",`F03과 같습니다: rsp −8, [rsp] ← ${H(ret)}.`);
+  s.R.ssp-=8; s.M[s.R.ssp]=ret; s.snap("② 섀도 스택에도 push",`CPU가 <b>자동으로</b> 같은 주소 ${H(ret)}를 섀도 스택에도 적습니다(ssp −8).`);
+  s.R.rip=fn; s.snap("③ rip ← vuln","vuln으로 점프합니다. 첫 명령 endbr64는 IBT용 '착지 표시'입니다.");
+  s.ins(5,"프롤로그 (push rbp · mov rbp, rsp · sub rsp, 0x40)","rsp");
+  s.R.rsp-=8; s.M[s.R.rsp]=rbp0; s.N[s.R.rsp]="saved rbp"; s.R.rbp=s.R.rsp; s.R.rsp-=0x40;
+  for(let k=8;k<=0x40;k+=8) s.N[s.R.rbp-k]=`buf · [rbp-${H(k)}]`; s.R.rip=fn+0x10;
+  s.snap("① 프레임 만들기","F03에서 본 세 명령을 한 번에 실행했습니다. buf는 [rbp-0x40]부터 64바이트.");
+  s.ins(6,`gets(buf) · 입력 "A"×72 + win 주소`,rsp0-8,[ret,AA]);
+  for(let a=s.R.rsp;a<s.R.rbp;a+=8) s.M[a]=AA; s.snap("① buf 채우기","64바이트가 buf를 채웁니다.");
+  s.M[s.R.rbp]=AA; s.snap("② saved rbp 덮임","다음 8바이트가 saved rbp를 덮습니다.");
+  s.M[rsp0-8]=bad; s.C[rsp0-8]="ret bad"; s.R.rip=fn+0x1d; s.snap("③ return address ← win",`마지막 8바이트가 일반 스택의 return address를 ${H(bad)}로 바꿉니다. <b>섀도 스택은 그대로</b>입니다. gets의 쓰기는 일반 메모리 쓰기라 섀도 스택 페이지에 닿을 수 없습니다.`);
+  s.ins(7,"leave","rsp");
+  s.R.rsp=s.R.rbp; s.R.rbp=AA; s.R.rsp+=8; s.snap("① mov rsp, rbp ; pop rbp","F03과 같습니다. 이제 맨 위 칸이 바뀐 return address입니다.");
+  s.ins(8,"ret",null);
+  const cmp=(r)=>[{k:"html",h:tbl(["","일반 스택에서 꺼낸 값","섀도 스택에서 꺼낸 값","결과"],[["복귀 주소",`<span class="bad">${H(bad)}</span>`,H(ret),r]])}];
+  s.snap("① 일반 스택에서 꺼냄",`[rsp] = ${H(bad)}`,cmp("?"));
+  s.R.ssp+=8; s.snap("② 섀도 스택에서 꺼냄",`[ssp] = ${H(ret)}. ssp +8.`,cmp("?"));
+  s.snap("③ 비교","두 값이 다르므로 CPU가 <span class='bad'>제어 보호 예외(#CP)</span>를 일으켜 프로그램이 종료됩니다. win으로 가지 못합니다.",cmp('<span class="bad">불일치 → #CP</span>'));
+  return {lst,steps:s.steps,gl:GL_STACK.concat([["ssp","섀도 스택의 맨 위를 가리키는 포인터. call/ret 때만 움직임"],["#CP","Control Protection 예외. 복귀 주소가 다르거나 endbr64 없는 곳으로 간접 점프하면 발생"]])};
+};
+/* D01: GOT/PLT 지연 바인딩 */
+DET.D01=({plt,got,lb,off,real})=>{
+  const RES=0x7ffff7fe7bc0, P0=0x401020, m1=0x401136, m2=0x401145;
+  const lst=[{h:"; main"},{a:m1,s:"call puts@plt          ; 첫 번째 호출"},{a:m1+5,s:"..."},{a:m2,s:"call puts@plt          ; 두 번째 호출"},{a:m2+5,s:"..."},
+    {h:"; .plt 섹션 (실행 가능, 읽기 전용)"},{a:P0,s:"PLT0: push QWORD PTR [0x404008]  ; GOT[1]"},{a:P0+6,s:"      jmp  QWORD PTR [0x404010]  ; GOT[2]"},
+    {a:plt,s:`puts@plt: jmp QWORD PTR [${H(got)}]`},{a:plt+6,s:"      push 0x0       ; 재배치 번호 (puts)"},{a:plt+0xb,s:"      jmp  PLT0"},
+    {h:"; ld.so (동적 링커)"},{a:RES,s:"_dl_runtime_resolve: 심볼 찾기 → GOT 기록 → 점프"},{h:"; libc"},{a:real,s:`puts:  (libc 베이스 ${H(lb)} + ${H(off)})`}];
+  const G={0x404000:0x403e10,0x404008:0x7ffff7ffe2e0,0x404010:RES}; G[got]=plt+6;
+  const GN={0x404000:"GOT[0] .dynamic 주소",0x404008:"GOT[1] link_map",0x404010:"GOT[2] resolver 주소"}; GN[got]="GOT[3] puts";
+  let path=["main"], rip=m1, rd=null; const rec=Rec();
+  const P=()=>[{k:"regs",ti:"레지스터",v:{rip}},{k:"mem",ti:".got.plt (쓰기 가능 · 위 = 낮은 주소)",rows:[0x404000,0x404008,0x404010,got].map(a=>({a,n:GN[a],v:G[a],c:a===rd?"rd":(a===got?"hot":"")})),ptr:rd?{읽기:rd}:{}},{k:"chain",ti:"지나온 길",L:[["",path.slice()]],nonull:true}];
+  rec.start(1,"main이 처음으로 puts를 부르려 합니다. GOT[puts]에는 아직 진짜 puts 주소가 아니라 <b>PLT 안쪽 주소(plt+6)</b>가 들어 있습니다.",P());
+  rec.ins(1,"call puts@plt","rip",[real,got]); rip=plt; path.push("puts@plt"); rec.snap("① rip ← puts@plt","main은 puts를 직접 부르지 않고 PLT의 작은 징검다리 코드를 부릅니다(복귀 주소 push는 F03과 같아 생략).",P());
+  rec.ins(8,`jmp [${H(got)}]`,"rip",[real,got]);
+  rd=got; rec.snap("① GOT[puts] 읽기",`메모리 ${H(got)}의 값 = ${H(plt+6)}. 대괄호는 '이 주소에 적힌 값'이라는 뜻입니다.`,P());
+  rip=plt+6; path.push("[GOT] → plt+6"); rec.snap("② rip ← 읽은 값","읽은 값으로 점프합니다. 첫 호출이라 바로 아래 줄(plt+6)로 돌아옵니다.",P());
+  rec.ins(9,"push 0x0",null); rd=null; rip=plt+0xb; rec.snap("① 재배치 번호 push","'0번 = puts를 찾아 달라'는 번호를 스택에 넣습니다.",P());
+  rec.ins(10,"jmp PLT0","rip"); rip=P0; path.push("PLT0"); rec.snap("① rip ← PLT0","공용 코드 PLT0으로 갑니다.",P());
+  rec.ins(6,"PLT0: push [GOT+8] ; jmp [GOT+16]","rip"); rd=0x404010; rip=RES; path.push("resolver"); rec.snap("① GOT[2]로 점프","link_map을 넣고 GOT[2]에 적힌 동적 링커의 resolver로 점프합니다.",P());
+  rec.ins(12,"_dl_runtime_resolve",got,[plt+6,off,lb]); rd=null;
+  rec.snap("① puts 주소 계산",`libc에서 "puts"를 찾습니다: 베이스 ${H(lb)} + 오프셋 ${H(off)} = <b>${H(real)}</b>.`,P());
+  G[got]=real; rec.snap("② GOT[puts] ← 진짜 주소",`GOT에 결과를 <b>써 넣습니다</b>. 실행 중에 GOT가 쓰기 가능하다는 사실이 GOT 덮어쓰기 공격의 출발점입니다(→ D02 RELRO).`,P());
+  rip=real; path.push("libc puts"); rec.snap("③ rip ← puts","찾은 puts로 점프해 출력합니다.",P());
+  rec.ins(3,"두 번째 call puts@plt","rip"); rip=plt; path=["main","puts@plt"]; rec.snap("① rip ← puts@plt","puts가 끝나 main으로 돌아왔고, 두 번째로 puts@plt를 부릅니다.",P());
+  rec.ins(8,`jmp [${H(got)}]`,"rip",[plt+6,got]);
+  rd=got; rec.snap("① GOT[puts] 읽기",`이번에는 값이 ${H(real)}입니다.`,P());
+  rip=real; path.push("[GOT] → libc puts"); rec.snap("② rip ← 읽은 값","resolver를 거치지 않고 <b>바로 libc puts</b>로 갑니다. 그래서 두 번째부터 빠릅니다.",P());
+  return {lst,steps:rec.steps,ck:[2,5,7,9],gl:[["PLT","외부 함수로 가는 징검다리 코드 모음 (.plt 섹션)"],["GOT","외부 함수의 진짜 주소를 적어 두는 표 (.got.plt). 실행 중에 채워짐"],["resolver","처음 호출될 때 진짜 주소를 찾아 GOT에 적어 주는 동적 링커 함수"],["지연 바인딩","필요할 때(첫 호출 때) 주소를 찾는 방식"],["[주소]","그 주소에 적힌 8바이트 값"]]};
+};
+/* 힙 공용: 이름 → 청크 주소 */
+const chainStr=(l,nn)=>(l.length?l.join(" → ")+(nn?"":" → NULL"):"(비어 있음)"), fmtChain=l=>chainStr(l,false);
+DET.H02=({names,size,ops,binOf,src,tb,sz})=>{
+  const lst=src.split("\n").map(s=>({s}));
+  const addr={}; let top=0x4052a0; names.forEach(v=>{ addr[v]=top; top+=binOf(v); });
+  const st={}, vars={}, bins={}; names.forEach(v=>{ st[v]=null; vars[v]="–"; }); vars.x="–";
+  const rec=Rec();
+  const heads=()=>{ const o={}; Object.keys(bins).forEach(k=>{ if(bins[k].length) o[`t[${H(+k)}]`]=addr[bins[k][0]]; }); return o; };
+  const P=()=>[{k:"regs",ti:"포인터 변수",v:Object.assign({},vars)},
+    {k:"mem",ti:"힙 청크 (위 = 낮은 주소)",rows:names.map(v=>({a:addr[v],n:`${v}의 청크 · 크기 ${H(binOf(v))}`,v:st[v]==null?"(아직 없음)":st[v]==="use"?"사용 중":`해제됨 · next → ${st[v].next||"NULL"}`,c:st[v]&&st[v]!=="use"?"fr":""})),ptr:heads()},
+    {k:"chain",ti:"tcache 목록 (머리 → … )",L:Object.keys(bins).sort((a,b)=>a-b).map(k=>[`tcache[${H(+k)}]`,bins[k].slice()])}];
+  rec.start(0,"힙이 비어 있습니다. 첫 줄부터 실행합니다.",P());
+  ops.forEach(([o,v],i)=>{
+    const b=binOf(v);
+    if(o==="m"){
+      rec.ins(i,`${v} = malloc(${size[v]})`,v,[addr[v]+0x10,0]);
+      rec.snap("① 청크 크기 계산",`요청 ${size[v]}바이트 + 헤더 8바이트를 16의 배수로 올리면 ${H(b)}. tcache[${H(b)}]가 비어 있으니 새로 잘라 냅니다.`,P());
+      st[v]="use"; vars[v]=addr[v]; rec.snap("② 새 청크",`힙 끝(top)에서 ${H(b)}바이트를 잘라 ${v} = ${H(addr[v])}.`,P());
+    } else {
+      bins[b]=bins[b]||[]; const old=bins[b].slice();
+      rec.ins(i,`free(${v})`,`tcache[${H(b)}]`,[fmtChain(old.concat(v))]);
+      st[v]={next:old[0]||null}; rec.snap("① next ← 현재 머리",`${v} 청크 안의 next 칸에 지금 목록의 머리(${old[0]||"NULL"})를 적습니다.`,P());
+      bins[b].unshift(v); rec.snap("② 머리 ← "+v,`목록의 머리를 ${v}로 바꿉니다. 그래서 <b>마지막에 free한 청크가 맨 앞</b>에 섭니다(LIFO). 변수 ${v}의 값은 그대로입니다.`,P());
+    }
+  });
+  const L=bins[tb]||[], got=L[0], nxt=L[1]||null;
+  const others=names.filter(n=>n!==got&&binOf(n)===tb).map(n=>addr[n]);
+  rec.ins(ops.length,`x = malloc(${sz})`,"x",others.concat([top]));
+  rec.snap("① 목록 확인",`크기 ${H(tb)} → tcache[${H(tb)}]의 머리는 <b>${got}</b>.`,P());
+  bins[tb].shift(); st[got]="use"; vars.x=addr[got]; rec.snap("② 머리를 꺼냄",`x = ${got}의 옛 주소 ${H(addr[got])}. 머리는 ${got}의 next(${nxt||"NULL"})로 바뀝니다.`,P());
+  return {lst,steps:rec.steps,gl:GL_HEAP};
+};
+DET.H03=({ns,ms,same,src})=>{
+  const lst=src.split("\n").map(s=>({s}));
+  const A=0x4052a0, cs=chunk(ns+8), Bc=A+cs, LOGOUT=0x401256, KEY=0x405010, GUEST=0x7473657567;
+  const M={}, NM={}; const offs=[]; for(let o=0;o<=ns;o+=8) offs.push(o);
+  const vars={s:"–",m:"–"}; let alloc=false, freed=false, mB=null;
+  const rows=()=>{ const r=offs.map(o=>({a:A+o,n:o<ns?`s->name[${o}..${o+7}]`+(NM[A+o]||""):"s->on_exit (함수 포인터)"+(NM[A+o]||""),v:alloc?M[A+o]:"(아직 없음)",c:o===ns?"hot":(freed&&o<16?"fr":"")}));
+    if(!same) r.push({a:Bc,n:"m의 청크 (m->text)",v:mB||"(아직 없음)",c:""}); return r; };
+  const P=x=>[{k:"regs",ti:"포인터 변수",v:Object.assign({},vars,x||{})},{k:"mem",ti:"힙 (위 = 낮은 주소)",rows:rows(),ptr:Object.fromEntries(Object.entries(vars).filter(([k,v])=>typeof v==="number").map(([k,v])=>[k,v]))}];
+  const rec=Rec();
+  rec.start(3,"struct session은 이름(name)과 함수 포인터(on_exit)를 가집니다. on_exit에는 나중에 호출할 함수 주소가 들어갑니다.",P());
+  rec.ins(3,"s = malloc(sizeof *s)","s",[Bc,0]);
+  alloc=true; offs.forEach(o=>M[A+o]=o===0?GUEST:(o===ns?LOGOUT:0)); vars.s=A;
+  rec.snap("① 할당 · 초기화",`s = ${H(A)}. 프로그램이 name = "guest", on_exit = logout(${H(LOGOUT)})으로 채웠다고 합시다. 바이트 보기에서 "guest"가 67 75 65 73 74로 보입니다.`,P());
+  rec.ins(4,"free(s)","s",[0,"–"]);
+  freed=true; M[A]=0; rec.snap("① next ← NULL","free는 청크를 tcache에 넣으면서 <b>사용자 데이터 자리 첫 8바이트</b>에 next(NULL)를 씁니다. name 앞부분이 지워졌습니다.",P());
+  M[A+8]=KEY; rec.snap("② key ← tcache 주소",`다음 8바이트에는 double free 검사용 key(${H(KEY)})를 씁니다(H04).`,P());
+  rec.snap("③ s는 그대로",`<b>변수 s는 여전히 ${H(A)}</b>입니다. free는 포인터 변수를 바꾸지 않습니다. 이런 포인터를 dangling pointer라고 합니다.`,P());
+  rec.ins(5,"m = malloc(sizeof *m)","m",same?[Bc,0]:[A,0]);
+  if(same){ vars.m=A; M[A+8]=0; offs.forEach(o=>NM[A+o]=` = m->text[${o}..${o+7}]`); NM[A+ns]=` = m->text[${ns}..${ns+7}]`;
+    rec.snap("① 같은 청크 재사용",`memo(${ms}바이트)의 청크 크기도 ${H(chunk(ms))}라서 tcache에서 방금 해제된 청크를 꺼냅니다. <b>m = s = ${H(A)}</b>. 한 메모리를 두 이름으로 보게 됩니다.`,P()); }
+  else { vars.m=Bc; mB="(비어 있음)"; rec.snap("① 다른 청크",`memo 청크 크기 ${H(chunk(ms))} ≠ ${H(cs)}라 다른 목록을 봅니다. m = ${H(Bc)} (새 청크).`,P()); }
+  rec.ins(6,"fgets(m->text, …)",same?A+ns:Bc,same?[LOGOUT,0]:["AAAA…"]);
+  if(same){ offs.forEach(o=>M[A+o]=o===ns?"0x0041414141414141":"0x4141414141414141");
+    rec.snap("① 입력이 청크를 채움",`입력 "A"×${ms-1}가 m->text를 채웁니다. 같은 자리의 <b>s->on_exit</b>까지 바뀌었습니다(마지막 바이트는 문자열 끝 00).`,P()); }
+  else { mB="AAAA…"; rec.snap("① 입력",`입력은 m의 청크(${H(Bc)})에만 들어갑니다. s의 청크는 그대로입니다.`,P()); }
+  rec.ins(7,"s->on_exit()","호출 대상",[LOGOUT,A+ns]);
+  const tg=M[A+ns];
+  rec.snap("① 함수 포인터 읽기",`[s + ${ns}]에서 호출할 주소를 읽습니다 → ${typeof tg==="number"?H(tg):tg}.`,P({"호출 대상":tg}));
+  rec.snap("② 호출",same?"<span class='bad'>0x0041414141414141로 점프 → 크래시.</span> 입력을 고르면 원하는 함수 주소를 넣을 수 있어 제어 흐름이 넘어갑니다. 고치는 법: free(s); s = NULL;":"이번에는 원래 logout이 불립니다. 하지만 해제된 메모리를 쓰는 것은 여전히 버그입니다. 다음 할당이 같은 크기면 위와 같이 덮입니다.",P({"호출 대상":tg}));
+  return {lst,steps:rec.steps,gl:GL_HEAP};
+};
+DET.H04=({src})=>{
+  const lst=src.split("\n").map(s=>({s}));
+  const A=0x4052a0, KEY=0x405010; let a="–", p="–", q="–", L=[], M={}, alive=false, loop=false;
+  const P=x=>[{k:"regs",ti:"포인터 변수",v:{a,p,q}},{k:"mem",ti:"a의 청크 (위 = 낮은 주소)",rows:[{a:A,n:"[a+0] next",v:alive?M[A]:"(아직 없음)"},{a:A+8,n:"[a+8] key",v:alive?M[A+8]:"(아직 없음)"}],ptr:typeof a==="number"?{a}:{}},{k:"chain",ti:"tcache 목록",L:[["tcache[0x20]",loop?["a","a","a","… (끝없이 반복)"]:L.slice()]],nonull:loop}].concat(x||[]);
+  const rec=Rec();
+  rec.start(0,"a를 할당하고 두 번 free하는 코드입니다.",P());
+  rec.ins(0,"a = malloc(24)","a"); a=A; alive=true; M[A]="(데이터)"; M[A+8]="(데이터)"; rec.snap("① 새 청크",`a = ${H(A)} (청크 크기 0x20).`,P());
+  rec.ins(2,"free(a)",A+8,[0,"(데이터)"]);
+  rec.snap("① 검사: key == tcache?",`[a+8]이 tcache 주소(${H(KEY)})인지 봅니다. 아니므로 통과.`,P());
+  M[A]=0; rec.snap("② next ← 머리(NULL)","목록이 비어 있어 next = NULL.",P());
+  M[A+8]=KEY; rec.snap("③ key ← tcache",`'이 청크는 지금 tcache에 있음' 표시로 ${H(KEY)}를 적습니다.`,P());
+  L=["a"]; rec.snap("④ 머리 ← a","tcache[0x20] = a → NULL.",P());
+  rec.ins(4,"free(a) 다시 · 검사가 없다고 가정","tcache[0x20]",[fmtChain(["a"]),fmtChain(["a","a"])]);
+  M[A]=A; rec.snap("① next ← 머리(a)",`검사가 없다면 a의 next에 머리인 a 자신(${H(A)})을 적습니다. <b>자기 자신을 가리키는 고리</b>가 생깁니다.`,P());
+  loop=true; rec.snap("② 머리 ← a","목록이 a → a → a … 로 끝나지 않습니다.",P());
+  rec.ins(4,"p = malloc(24); q = malloc(24)  (가정)","q",["–",0x4052c0]);
+  p=A; rec.snap("① p ← 머리(a)","첫 malloc이 a를 꺼냅니다. 머리 ← a의 next = a.",P());
+  q=A; rec.snap("② q ← 머리(a)",`두 번째 malloc도 a를 꺼냅니다. <b>p = q = ${H(A)}</b>: 서로 다른 두 객체가 같은 메모리를 씁니다.`,P());
+  rec.ins(4,"실제 glibc 2.29+: free(a) 두 번째",null);
+  p="–"; q="–"; loop=false; L=["a"]; M[A]=0;
+  rec.snap("① 첫 free 직후 상태로 되감기","실제 동작을 보기 위해 첫 free 직후로 돌아갑니다. [a+8] = key가 남아 있습니다.",P());
+  rec.snap("② 검사: key == tcache?",`[a+8] = ${H(KEY)} = tcache 주소 → 이미 목록에 있는 청크입니다.`,P([{k:"html",h:'<div class="term" style="min-height:0"><span class="bad">free(): double free detected in tcache 2\nAborted (core dumped)</span></div>'}]));
+  return {lst,steps:rec.steps,gl:GL_HEAP};
+};
+function DX(id,p,o){ o.det=DET[id](Object.assign({src:o.src},p)); return o; }
 const LABS={};
 function lab(o){ LABS[o.id]=o; }
 
@@ -706,10 +1025,10 @@ lab({id:"F03",ti:"CALL / RET 한 단계씩 따라가기",
    {t:"<code>push rbp</code> 후 <code>mov rbp, rsp</code>",viz:regsV({rsp:m(rsp0-16),rbp:m(rsp0-16)})+stackV([{a:rsp0,n:"main",v:"…"},{n:"return address",v:m(ret),c:"ret"},{n:"saved rbp",v:H(rbp0),c:"cur"}])},
    {t:"<code>leave</code> = mov rsp, rbp ; pop rbp",viz:regsV({rsp:m(rsp0-8),rbp:H(rbp0)})+stackV([{a:rsp0,n:"main",v:"…"},{n:"return address",v:m(ret),c:"ret cur"}])},
    {t:"<code>ret</code>: 맨 위 8바이트를 꺼내 rip로",viz:regsV({rip:m(ret),rsp:m(rsp0),rbp:H(rbp0)})+stackV([{a:rsp0,n:"main의 스택 top",v:"…",c:"cur"}])}];
-  return {src:`; main\n  ${H(c)}: call vuln        ; 5바이트 명령\n  ${H(ret)}: mov  eax, 0\n\n; vuln @ ${H(fn)}\n  push rbp\n  mov  rbp, rsp\n  sub  rsp, 0x40\n  ...\n  leave\n  ret`,steps,
+  return DX("F03",{rsp0,rbp0,c,ret,fn},{src:`; main\n  ${H(c)}: call vuln        ; 5바이트 명령\n  ${H(ret)}: mov  eax, 0\n\n; vuln @ ${H(fn)}\n  push rbp\n  mov  rbp, rsp\n  sub  rsp, 0x40\n  ...\n  leave\n  ret`,steps,
    qs:[NQ("call 실행 직후 rsp는? (16진수)",rsp0-8,[[rsp0+8,"RETPOP"],[rsp0-4,"RETPOP"],[rsp0,"RETPOP"]],`push 1회 → ${H(rsp0)} − 8`,"hex"),
        NQ("call이 스택에 넣은 값은? (16진수)",ret,[[c,"NEXTIP"],[fn,"NEXTIP"]],`call 다음 명령 주소 ${H(ret)}`,"hex"),
-       NQ("vuln의 ret 실행 직후 rsp는? (16진수)",rsp0,[[rsp0-8,"RETPOP"],[rsp0+8,"RETPOP"],[rsp0-16,"RETPOP"]],"ret이 8바이트를 꺼내므로 call 이전 rsp로 복귀","hex")]};
+       NQ("vuln의 ret 실행 직후 rsp는? (16진수)",rsp0,[[rsp0-8,"RETPOP"],[rsp0+8,"RETPOP"],[rsp0-16,"RETPOP"]],"ret이 8바이트를 꺼내므로 call 이전 rsp로 복귀","hex")]});
  }});
 
 lab({id:"F04",ti:"스택 프레임과 오프셋 계산",
@@ -727,7 +1046,7 @@ lab({id:"F04",ti:"스택 프레임과 오프셋 계산",
   const qs=[NQ("buf 시작부터 saved rbp까지 몇 바이트? (10진수)",X,[[N,"LAYOUT"]],`rbp−${H(X)} → ${X}바이트`),
     NQ("buf 시작부터 리턴 주소까지 몇 바이트? (10진수)",X+8,[[X,"SFP"],[N,"LAYOUT"],[N+8,"LAYOUT"]],`${X} + 8 = ${X+8}`)];
   if(can) qs.push(NQ("buf 시작부터 카나리까지 몇 바이트? (10진수)",X-8,[[X,"CANARY"],[N,"LAYOUT"]],`${X} − 8 = ${X-8}`));
-  return {src:`void vuln() {\n    char buf[${N}];${can?"      // -fstack-protector":""}\n    gets(buf);\n}\n\n; 컴파일 결과\n${asm}`,viz:stackV(rows)+scN(sc,`${H(X)} = ${X} (10진수)`),qs};
+  return DX("F04",{N,X,pad,can},{src:`void vuln() {\n    char buf[${N}];${can?"      // -fstack-protector":""}\n    gets(buf);\n}\n\n; 컴파일 결과\n${asm}`,viz:stackV(rows)+scN(sc,`${H(X)} = ${X} (10진수)`),qs});
  }});
 
 lab({id:"F05",ti:"2의 보수와 16진수",
@@ -976,7 +1295,7 @@ lab({id:"D01",ti:"GOT / PLT: 지연 바인딩 따라가기",
   const qs=[CH(r,"첫 호출 전 GOT[puts]에 들어 있는 값은?",`puts@plt+6 (${H(plt+6)})`,[["libc의 puts 주소","LAZY"],["0","LAZY"],["GOT 자신의 주소","LAZY"]],"지연 바인딩"),
    NQ(`libc 베이스 ${H(lb)}, puts 오프셋 ${H(off)}일 때 첫 호출 뒤 GOT[puts]는? (16진수)`,real,[[off,"BASE"],[plt+6,"LAZY"]],`${H(lb)} + ${H(off)}`,"hex")];
   if(t>=2) qs.push(CH(r,"-z now(Full RELRO)로 빌드하면 첫 호출 전 GOT[puts]는?","이미 libc puts 주소 (로드 시 모두 해석)",[["puts@plt+6","LAZY"],["0","LAZY"]],"그리고 GOT는 읽기 전용 → D02"));
-  return {src:`puts@plt (${H(plt)}):\n  jmp  QWORD PTR [${H(got)}]   ; GOT[puts]\n  push 0x0\n  jmp  PLT0                   ; → resolver`,steps,qs};
+  return DX("D01",{plt,got,lb,off,real},{src:`puts@plt (${H(plt)}):\n  jmp  QWORD PTR [${H(got)}]   ; GOT[puts]\n  push 0x0\n  jmp  PLT0                   ; → resolver`,steps,qs});
  }});
 
 const RELRO_BANK=[
@@ -1037,7 +1356,7 @@ lab({id:"M04",ti:"Shadow Stack (Intel CET): 복귀 주소 이중 확인",
    CH(r,"섀도 스택만으로 막지 못하는 것은?","간접 jmp/call을 이용한 흐름 변경 (→ IBT 필요)",[["리턴 주소를 바꾸는 ret2win","MITIG"],["ret 기반 코드 재사용","MITIG"]],"전방 엣지 보호는 IBT"),
    CH(r,"S01(구조체 인접 필드 손상)은 섀도 스택이 막을까?","못 막는다: 제어 흐름이 바뀌지 않는 data-only 손상",[["막는다","MITIG"]],"")];
   if(t>=2) qs.push(CH(r,"IBT가 켜진 바이너리의 간접 호출 대상 함수 첫 명령은?","endbr64",[["nop","OTHER"],["push rbp","LAYOUT"],["ret","RETPOP"]],"endbr64가 없는 곳으로 간접 점프하면 #CP"));
-  return {src:"$ readelf -n ./vuln | grep -i feature\n  Properties: x86 feature: IBT, SHSTK\n\nvoid vuln() {\n    char buf[64];\n    gets(buf);\n}",steps,qs};
+  return DX("M04",{ret,bad},{src:"$ readelf -n ./vuln | grep -i feature\n  Properties: x86 feature: IBT, SHSTK\n\nvoid vuln() {\n    char buf[64];\n    gets(buf);\n}",steps,qs});
  }});
 
 lab({id:"C01",ti:"CFI: 전방·후방 제어 흐름 무결성",
@@ -1090,9 +1409,9 @@ lab({id:"H02",ti:"tcache: 해제 순서와 재할당",
   const list=bins[tb]; const got=list[0]; const firstFreed=fr.filter(v=>binOf(v)===tb)[0];
   const others=names.filter(v=>v!==got);
   const wr=others.slice(0,2).map(v=>[`${v}의 옛 주소`,v===firstFreed?"LIFO":"OTHER"]); wr.push(["새 청크 (top에서 분할)","LIFO"]);
-  return {src:ops.map(([o,v])=>o==="m"?`${v} = malloc(${size[v]});`:`free(${v});`).join("\n")+`\nx = malloc(${sz});   // ← ?`,steps,
+  return DX("H02",{names,size,ops,binOf,tb,sz},{src:ops.map(([o,v])=>o==="m"?`${v} = malloc(${size[v]});`:`free(${v});`).join("\n")+`\nx = malloc(${sz});   // ← ?`,steps,
    qs:[CH(r,`x = malloc(${sz})가 돌려주는 메모리는?`,`${got}의 옛 주소`,wr,`tcache[${H(tb)}]의 맨 앞 = 마지막에 free한 ${got}`),
-    NQ(`x 할당 뒤 tcache[${H(tb)}]에 남은 청크 수는?`,list.length-1,[[list.length,"LIFO"]],"하나를 꺼냈으므로 −1")]};
+    NQ(`x 할당 뒤 tcache[${H(tb)}]에 남은 청크 수는?`,list.length-1,[[list.length,"LIFO"]],"하나를 꺼냈으므로 −1")]});
  }});
 
 lab({id:"H03",ti:"Use-After-Free: 해제된 포인터의 위험",
@@ -1109,7 +1428,7 @@ lab({id:"H03",ti:"Use-After-Free: 해제된 포인터의 위험",
   const qs=[CH(r,"m은 s와 같은 메모리를 가리키나?",same?"그렇다: 같은 크기 목록에서 방금 해제된 청크가 재사용된다":"아니다: 청크 크기가 달라 다른 tcache 목록을 쓴다",[[same?"아니다: malloc은 항상 새 메모리를 준다":"그렇다: 해제된 청크는 무조건 재사용된다",same?"STALE":"LIFO"]],`청크 크기 ${H(chunk(ns+8))} vs ${H(chunk(ms))}`),
    CH(r,"free(s) 직후 s 변수의 값은?","해제 전과 같은 주소 (자동으로 NULL이 되지 않음)",[["NULL","STALE"],["새로 할당된 주소","STALE"]],""),
    CH(r,"가장 기본적인 수정은?","free(s); s = NULL; 그리고 객체 수명을 한곳에서 관리",[["free를 두 번 호출해 확실히 해제","FIX"],["free하지 않는다(메모리 누수 허용)","FIX"]],"참조 카운팅·스마트 포인터·Rust 소유권도 같은 문제를 다룹니다.")];
-  return {src:`struct session { char name[${ns}]; void (*on_exit)(void); };  // ${ns+8}B\nstruct memo    { char text[${ms}]; };                        // ${ms}B\n\nstruct session *s = malloc(sizeof *s);\nfree(s);                    // s를 NULL로 만들지 않음\nstruct memo *m = malloc(sizeof *m);\nfgets(m->text, sizeof m->text, stdin);\ns->on_exit();               // 해제된 객체 사용!`,steps,qs};
+  return DX("H03",{ns,ms,same},{src:`struct session { char name[${ns}]; void (*on_exit)(void); };  // ${ns+8}B\nstruct memo    { char text[${ms}]; };                        // ${ms}B\n\nstruct session *s = malloc(sizeof *s);\nfree(s);                    // s를 NULL로 만들지 않음\nstruct memo *m = malloc(sizeof *m);\nfgets(m->text, sizeof m->text, stdin);\ns->on_exit();               // 해제된 객체 사용!`,steps,qs});
  }});
 
 lab({id:"H04",ti:"Double Free와 할당자 무결성 검사",
@@ -1126,7 +1445,7 @@ lab({id:"H04",ti:"Double Free와 할당자 무결성 검사",
    CH(r,"최신 glibc(2.29+)에서 같은 청크를 연속으로 두 번 free하면?","tcache key 검사로 탐지되어 프로그램이 중단된다",[["조용히 무시된다","MITIG"],["메모리가 두 배로 반환된다","OTHER"]],"")];
   if(t>=2) qs.push(CH(r,"free(p); p = NULL; 뒤에 다시 free(p)를 호출하면?","안전하다: free(NULL)은 아무 일도 하지 않는다",[["double free로 중단","STALE"],["NULL 역참조로 크래시","STALE"]],"그래서 NULL 대입이 기본 습관"));
   if(t>=3) qs.push(CH(r,"할당자 검사만으로 충분하지 않은 이유는?","검사는 일부 패턴만 잡으므로, 소유권 설계·ASan 같은 도구가 함께 필요하다",[["검사는 모든 double free를 잡는다","MITIG"]],""));
-  return {src:"char *a = malloc(24);\n...\nfree(a);\n...\nfree(a);     // 오류 처리 경로에서 한 번 더",steps,qs};
+  return DX("H04",{},{src:"char *a = malloc(24);\n...\nfree(a);\n...\nfree(a);     // 오류 처리 경로에서 한 번 더",steps,qs});
  }});
 
 lab({id:"H06",ti:"Safe-Linking: 힙 포인터 보호",
@@ -1396,8 +1715,79 @@ function renderLab(){
   $("#xhints").querySelectorAll("details").forEach((el,i)=>el.addEventListener("toggle",()=>{ if(el.open&&i>=VS.hints){ VS.hints=i+1; logEv({lv:VS.id,q:"hint",ok:null,hint:i+1,seed:VS.seed,tier:VS.t}); } }));
   renderQs();
 }
+/* ================= 상세 시각화 렌더 + 단계적 비계 제거(fading) ================= */
+const FLN=["① 보며 따라가기","② 한 줄씩 예측","③ 여러 줄 뒤 예측","④ 틀만 보기","⑤ 그리고 제출"];
+const FLD=["모든 값과 화살표가 보입니다. 미세 단계마다 무엇이 바뀌는지(노란색 = 이전 → 이후) 따라가세요.",
+ "한 줄(명령 하나)을 실행하기 전에 무엇이 바뀔지 먼저 고르고, 실행해서 확인합니다.",
+ "여러 줄을 한꺼번에 실행할 때 마지막 상태를 예측합니다. 중간 과정은 머릿속으로 따라가세요.",
+ "칸의 주소와 이름(틀)만 보이고 값·화살표는 가려집니다. 직접 채우며 따라가고, 막히면 '이 단계 정답 보기'.",
+ "시각화 없이 코드만 보며 종이에 스택(힙)을 그립니다. 다 그리면 근거를 적고 제출한 뒤 정답 그림과 비교합니다."];
+const isNumLike=v=>typeof v==="number"||(typeof v==="string"&&/^0x[0-9a-f]+$/i.test(v));
+const fv=v=>v===undefined||v===null?'<span class="d">??</span>':typeof v==="number"?H(v):esc(v);
+const fvT=v=>v===undefined||v===null?"??":typeof v==="number"?H(v):String(v);
+function leBytes(v){
+  if(!isNumLike(v)) return null;
+  let b=BigInt(v); const o=[]; for(let i=0;i<8;i++){ o.push(Number(b&0xffn)); b>>=8n; } return o;
+}
+function fvB(v){
+  if(v===undefined||v===null) return '<span class="dbyt">'+"<i class='d'>??</i>".repeat(8)+"</span>";
+  const b=leBytes(v); if(!b) return fv(v);
+  return '<span class="dbyt" title="낮은 주소(+0) → 높은 주소(+7)">'+b.map((x,i)=>`<i${x>=0x20&&x<0x7f?` title="'${String.fromCharCode(x)}'"`:""}>${hx2(x)}</i>`).join("")+"</span>";
+}
+const chainV=(P,i)=>chainStr(P.L[i][1],P.nonull);
+/* 한 스냅숏의 모든 항목: key → {label, v, pi} */
+function itemsOf(s){
+  const o={};
+  s.P.forEach((P,pi)=>{
+    if(P.k==="regs") Object.entries(P.v).forEach(([k,v])=>o[k]={label:`<b>${esc(k)}</b>`,v,pi,kind:"reg"});
+    else if(P.k==="mem") P.rows.forEach(r=>o[r.a]={label:`주소 <b>${H(r.a)}</b> 칸${r.n?` (${esc(r.n.split(" · ")[0])})`:""}`,v:r.v,pi,kind:"mem"});
+    else if(P.k==="chain") P.L.forEach((l,i)=>{ if(l[0]) o[l[0]]={label:`<b>${esc(l[0])}</b> 목록`,v:chainV(P,i),pi,kind:"chain"}; });
+  });
+  return o;
+}
+function detUnits(det,fl){
+  const gs=[]; det.steps.forEach((s,i)=>{ const u=gs[gs.length-1]; if(!u||u.g!==s.g) gs.push({g:s.g,a:i,b:i,f:s.f,alt:s.alt}); else u.b=i; });
+  if(fl!==2) return gs;
+  const ck=det.ck, out=[gs[0]]; let cur=null, n=0;
+  gs.slice(1).forEach(u=>{
+    if(!cur){ cur={g:u.g,a:u.a,b:u.b,f:u.f,alt:u.alt}; out.push(cur); n=0; }
+    cur.b=u.b; if(u.f!=null){ cur.f=u.f; cur.alt=u.alt; } n++;
+    if(ck?ck.includes(u.g):n>=3) cur=null;
+  });
+  return out;
+}
+/* 예측 문항: 구간 u를 실행한 뒤 초점 항목의 값 */
+function predQ(det,u){
+  if(u.f==null||u.a===0) return null;
+  const bef=itemsOf(det.steps[u.a-1]), aft=itemsOf(det.steps[u.b]), it=aft[u.f]; if(!it) return null;
+  const old=bef[u.f]?bef[u.f].v:(it.kind==="chain"?"(비어 있음)":undefined), nw=it.v, seen=new Set(), opts=[];
+  const add=v=>{ const t=fvT(v); if(v===undefined||seen.has(t)||opts.length>=3) return; seen.add(t); opts.push(v); };
+  add(nw); add(old); (u.alt||[]).forEach(add);
+  if(typeof nw==="number"){ add(nw+8); add(nw-8); add(nw+16); }
+  if(opts.length<2) return null;
+  const r=rngFrom(VS.seed+":"+u.a+":"+u.b);
+  return {label:it.label,opts:r.shuf(opts),ans:fvT(nw),key:u.a+"-"+u.b};
+}
+const PTRY={vs:null};
+function detState(){
+  if(VS.dt) return VS.dt;
+  return VS.dt={i:0,base:null,pd:{},pend:null,fb:"",peek:false,sub:false,why:"",end:false,t0:Date.now()};
+}
+function flOf(id){ return (S.fade&&S.fade[id])||0; }
+function setFL(k,why){
+  if(!S.fade) S.fade={}; S.fade[VS.id]=k; VS.dt=null; save();
+  logEv({lv:VS.id,q:"fade",ok:null,fl:k,why:why||"pick",seed:VS.seed,tier:VS.t});
+}
+function detLocked(){ return !VS.sc&&!VS.ans.every(a=>a.ok); }
+let DPLAY=null;
+function stopPlay(){ if(DPLAY){ clearInterval(DPLAY.t); DPLAY=null; } }
 function renderViz(){
-  const d=VS.d, box=$("#xviz");
+  const d=VS.d, box=$("#xviz"), hb=$("#xvizH");
+  const av=!!d.det, lk=av&&detLocked(), on=av&&S.det&&!lk;
+  hb.innerHTML=av?`<button class="btn mini${on?" sel":""}" id="xdet" aria-pressed="${on}"${lk?' title="혼자 풀기에서는 문항을 모두 푼 뒤 열립니다"':""}>${lk?"🔒":"🔍"} 상세히</button>`:"";
+  if(av) $("#xdet").onclick=()=>{ if(lk){ const n=$("#xlk"); if(n) n.classList.add("flash"); return; } S.det=!S.det; save(); logEv({lv:VS.id,q:"det",ok:null,on:S.det,seed:VS.seed,tier:VS.t}); renderViz(); };
+  if(on){ renderDetail(box); return; }
+  stopPlay(); $("#xsrcT").textContent="대상 코드"; $("#xsrc").innerHTML=hl(d.src);
   if(d.steps){
     const s=d.steps[VS.step];
     box.innerHTML=`<div class="stepbar"><button class="btn" id="sp0">처음</button><button class="btn" id="spp">◀ 이전</button><button class="btn go" id="spn">한 단계 실행 ▶</button><span class="note">${VS.step+1} / ${d.steps.length}</span></div><div class="stepdesc">${s.t}</div>${s.viz}`+(VS.sc?"":'<div class="note" style="margin-top:6px">도움말 끔: 값 일부가 ?? 로 가려집니다.</div>');
@@ -1405,7 +1795,165 @@ function renderViz(){
     $("#spp").onclick=()=>{VS.step=Math.max(0,VS.step-1);renderViz();};
     $("#spn").onclick=()=>{VS.step=Math.min(d.steps.length-1,VS.step+1);renderViz();};
   } else box.innerHTML=d.viz||"";
+  if(lk) box.insertAdjacentHTML("beforeend",'<div class="note" id="xlk" style="margin-top:8px">🔒 상세히(디버거 보기)는 정답 값이 보이므로, 혼자 풀기에서는 문항을 모두 푼 뒤 확인용으로 열립니다.</div>');
+  else if(av&&!S.det) box.insertAdjacentHTML("beforeend",'<div class="note" style="margin-top:8px">🔍 <b>상세히</b>를 누르면 명령을 미세 단계로 쪼개 스택·레지스터가 바뀌는 모습을 한 칸씩 볼 수 있습니다.</div>');
 }
+function srcListing(det,i,rng){
+  const cur=det.steps[i].ln;
+  $("#xsrcT").textContent="대상 코드 · 디버거 보기 (▶ = 지금 실행 중인 줄)";
+  $("#xsrc").innerHTML=det.lst.map((x,j)=>x.h!=null?`<span class="dl h">${esc(x.h)}</span>`:`<span class="dl${j===cur?" cur":""}${rng&&rng.has(j)&&j!==cur?" rng":""}"><span class="pc">${j===cur?"▶":rng&&rng.has(j)?"·":" "}</span><span class="ad">${x.a!=null?H(x.a)+":":""}</span> ${esc(x.s)}</span>`).join("");
+}
+function renderPanels(s,prev,mask){
+  const bytes=!!S.dbytes, pi0=prev?itemsOf(prev):null;
+  return s.P.map((P,pi)=>{
+    const pv=prev?prev.P[pi]:null;
+    if(P.k==="html") return mask?"":`<div class="dpan">${P.h}</div>`;
+    if(P.k==="regs"){
+      return `<div class="dpan"><h4>${P.ti}</h4><div class="regs dreg">`+Object.entries(P.v).map(([k,v])=>{
+        const o=pv&&pv.v?pv.v[k]:undefined, ch=!mask&&pv&&fvT(o)!==fvT(v);
+        return `<span class="${ch?"chg":""}"><b>${esc(k)}</b>${mask?'<span class="d">?</span>':ch?`<span class="old">${fv(o)}</span> → <span class="new">${fv(v)}</span>`:fv(v)}</span>`; }).join("")+"</div></div>";
+    }
+    if(P.k==="chain"){
+      return `<div class="dpan"><h4>${P.ti}</h4>`+P.L.map((l,i)=>{
+        const now=chainV(P,i), o=pi0&&l[0]&&pi0[l[0]]?pi0[l[0]].v:(pv&&pv.L[i]?chainV(pv,i):undefined), ch=!mask&&prev&&o!==undefined&&o!==now;
+        const nodes=mask?['<span class="d">?</span>']:l[1].map(x=>`<span class="nd">${esc(x)}</span>`);
+        return `<div class="dchain${ch?" chg":""}">${l[0]?`<b>${esc(l[0])}</b><span class="ar">→</span>`:""}${nodes.length?nodes.join('<span class="ar">→</span>'):'<span class="d">(비어 있음)</span>'}${!mask&&!P.nonull&&l[1].length?'<span class="ar">→</span><span class="d">NULL</span>':""}${ch?`<div class="old" style="flex-basis:100%">이전: ${esc(o)}</div>`:""}</div>`;
+      }).join("")+"</div>";
+    }
+    /* mem */
+    const pr={}; if(pv&&pv.rows) pv.rows.forEach(r=>pr[r.a]=r.v);
+    const topA=P.top&&P.ptr?P.ptr[P.top]:null;
+    const items=[]; const fold=P.fold||[];
+    P.rows.forEach(r=>{
+      const f=fold.find(([lo,hi])=>r.a>=lo&&r.a<=hi);
+      if(f){ const last=items[items.length-1]; if(last&&last.fold===f){ last.rows.push(r); return; } items.push({fold:f,rows:[r]}); }
+      else items.push({rows:[r]});
+    });
+    const rowHtml=(it,idx)=>{
+      const rs=it.rows, r=rs[0];
+      const chg=!mask&&pv&&rs.some(x=>fvT(pr[x.a])!==fvT(x.v));
+      const dead=topA!=null&&rs.every(x=>P.desc?x.a<topA:x.a>topA);
+      let val, nm, ad;
+      if(it.fold){ const vs=new Set(rs.map(x=>fvT(x.v))); ad=`${H(rs[rs.length-1].a)}~`; nm=`⋮ ${it.fold[2]}`;
+        val=mask?'<span class="d">＿＿＿＿</span>':vs.size===1?(bytes?fvB(r.v):fv(r.v))+` <span class="d">×${rs.length}</span>`:'<span class="d">여러 값</span>'; }
+      else { ad=H(r.a); nm=r.n?esc(r.n):""; const o=pr[r.a];
+        val=mask?'<span class="d">＿＿＿＿</span>':chg&&!bytes?`<span class="old">${fv(o)}</span> → <span class="new">${fv(r.v)}</span>`:(bytes?fvB(r.v):fv(r.v)); }
+      return `<div class="drow${chg?" chg":""}${dead?" dead":""}${r.c&&!mask?" "+r.c.split(" ").map(c=>"c-"+c).join(" "):""}" data-i="${idx}"${dead?' title="맨 위(top)보다 바깥: 꺼냈거나 아직 안 쓴 칸. 값은 남아 있음"':""}><span class="ad">${ad}</span><span class="v">${val}</span><span class="nm">${nm}</span></div>`;
+    };
+    const ptrs=mask?[]:Object.entries(P.ptr||{}).filter(([k,a])=>typeof a==="number").map(([k,a])=>{
+      let idx=items.findIndex(it=>it.rows.some(x=>x.a===a));
+      let tag="";
+      if(idx<0){ const first=P.rows[0].a; const above=P.desc?a>first:a<first; idx=above?"top":"bot"; tag=above?"↑ ":"↓ "; }
+      return `<div class="dptr p-${k.replace(/[^a-z]/gi,"x")}" data-i="${idx}" data-n="${esc(k)}" title="${esc(k)} = ${H(a)}">◀ ${tag}${esc(k)}</div>`;
+    });
+    return `<div class="dpan"><h4>${P.ti}${bytes?' <span class="d">· 바이트 보기 (+0 … +7)</span>':""}</h4><div class="dmem" data-pk="${pi}">${items.map(rowHtml).join("")}${ptrs.join("")}</div></div>`;
+  }).join("");
+}
+function placePtrs(box){
+  if(PTRY.vs!==VS){ for(const k in PTRY) delete PTRY[k]; PTRY.vs=VS; }
+  box.querySelectorAll(".dmem").forEach(m=>{
+    const groups={};
+    m.querySelectorAll(".dptr").forEach(p=>{ (groups[p.dataset.i]=groups[p.dataset.i]||[]).push(p); });
+    Object.entries(groups).forEach(([i,ps])=>ps.forEach((p,j)=>{
+      const t=m.querySelector(`.drow[data-i="${i}"]`);
+      let y=i==="top"?-14:i==="bot"?m.scrollHeight:t.offsetTop+t.offsetHeight/2-8;
+      if(ps.length>1) y+=(j-(ps.length-1)/2)*13;
+      const key=m.dataset.pk+":"+p.dataset.n, old=PTRY[key]; PTRY[key]=y;
+      if(old!=null&&old!==y){ p.style.top=old+"px"; void p.offsetTop; requestAnimationFrame(()=>{ p.style.top=y+"px"; }); }
+      else p.style.top=y+"px";
+    }));
+  });
+}
+function renderDetail(box){
+  const det=VS.d.det, D=detState(), n=det.steps.length, fl=flOf(VS.id);
+  if(D.i>=n) D.i=n-1;
+  const U=detUnits(det,fl), pend=D.pend;
+  const showI=pend?pend.a-1:D.i, s=det.steps[showI];
+  const prev=pend?null:(D.base!=null?det.steps[D.base]:(D.i>0?det.steps[D.i-1]:null));
+  let rng=null; if(pend){ rng=new Set(); for(let k=pend.a;k<=pend.b;k++) rng.add(det.steps[k].ln); }
+  srcListing(det,pend?pend.a:showI,rng);
+  const mask=(fl===3&&!D.peek)||(fl===4&&!D.peek&&!D.sub);
+  const hide=fl===4&&!D.peek&&!D.sub;
+  const flBar=`<div class="fl" role="group" aria-label="보조 단계">${FLN.map((x,k)=>`<button class="btn mini${k===fl?" sel":""}" data-fl="${k}" title="${esc(FLD[k])}">${x}</button>`).join("")}</div><div class="note fld">${FLD[fl]}</div>`;
+  const ctl=`<div class="stepbar"><button class="btn mini" id="dp0">처음</button><button class="btn mini" id="dpp">◀ 이전</button><button class="btn go" id="dpn">${pend?"예측을 먼저 고르세요":fl===2?"다음 구간 ▶":"한 단계 ▶"}</button><button class="btn mini" id="dpl">${DPLAY?"⏸ 멈춤":"⏵ 자동"}</button><button class="btn mini${S.dbytes?" sel":""}" id="dpb" title="8바이트 값을 리틀 엔디언 바이트로 보기">바이트</button><span class="note">${showI+1} / ${n}</span></div>`;
+  const head=s.op?`<b>${esc(s.op)}</b> · <span class="w">${esc(s.sub)}</span>`:`<b>${esc(s.sub)}</b>`;
+  let desc=`<div class="stepdesc">${pend?`<span class="w">다음에 실행할 ${pend.b-pend.a>0&&fl===2?"여러 줄":"줄"}이 코드에 표시되어 있습니다.</span>`:head+"<br>"+s.t}</div>`;
+  if(hide&&!pend) desc=`<div class="stepdesc">${s.op?`<b>${esc(s.op)}</b> · ${esc(s.sub)}`:"실행 전"}<br><span class="d">시각화 없음: 종이에 그리며 따라가세요.</span></div>`;
+  let pq="";
+  if(pend){ const q=pend.q;
+    pq=`<div class="dpred"><b>🔮 예측</b> · ${fl===2&&pend.b>pend.a?"표시된 줄들을 모두":"이 줄을"} 실행하면 ${q.label}의 값은?<div class="dopts">${q.opts.map((v,k)=>`<button class="btn" data-pk="${k}">${fv(v)}</button>`).join("")}</div></div>`; }
+  const fb=D.fb?`<div class="dfb">${D.fb}</div>`:"";
+  let body;
+  if(hide){
+    body=D.i===n-1||D.end?"":`<div class="note" style="margin:6px 0">끝까지 따라간 뒤(또는 지금) 그린 그림을 제출하면 정답 그림이 열립니다.</div>`;
+    body+=`<div class="dsub"><label class="note" for="dwhy">내 그림의 근거 (예: "push라서 rsp가 8 줄고 그 자리에 …")</label><textarea id="dwhy" placeholder="왜 그렇게 그렸는지 한두 문장">${esc(D.why)}</textarea><button class="btn go" id="dsubm">제출하고 정답 그림 보기</button></div>`;
+  } else body=renderPanels(s,prev,mask);
+  const peek=(fl>=3)?`<button class="btn mini" id="dpk">${D.peek?"🙈 다시 가리기":"👀 이 단계 정답 보기"}</button>`:"";
+  const gl=det.gl?`<details class="hint"><summary>📖 쉬운 말 풀이</summary><table class="t">${det.gl.map(([a,b])=>`<tr><td><code>${esc(a)}</code></td><td>${esc(b)}</td></tr>`).join("")}</table></details>`:"";
+  box.innerHTML=flBar+ctl+desc+pq+fb+(peek?`<div style="margin-bottom:6px">${peek}</div>`:"")+body+gl+`<div class="note" style="margin-top:6px">키보드: ← → 로 한 단계씩 · 노란 칸 = 이번 단계에서 바뀐 값 · 흐린 칸 = 맨 위(top) 바깥</div>`;
+  if(!hide) placePtrs(box);
+  box.querySelectorAll("[data-fl]").forEach(b=>b.onclick=()=>{ stopPlay(); setFL(+b.dataset.fl); renderViz(); });
+  $("#dp0").onclick=()=>{ stopPlay(); VS.dt=null; renderViz(); };
+  $("#dpp").onclick=()=>{ stopPlay(); dPrev(); };
+  $("#dpn").onclick=()=>{ if(!pend) dNext(); };
+  $("#dpl").onclick=()=>{ if(DPLAY) stopPlay(); else { DPLAY={vs:VS,t:setInterval(()=>{ if(!DPLAY||DPLAY.vs!==VS||!S.det||!VS.d.det||VS.dt&&VS.dt.pend){ stopPlay(); if(VS.d.det&&S.det) renderViz(); return; } if(!dNext()){ stopPlay(); renderViz(); } },1500)}; } renderViz(); };
+  $("#dpb").onclick=()=>{ S.dbytes=!S.dbytes; save(); renderViz(); };
+  if($("#dpk")) $("#dpk").onclick=()=>{ D.peek=!D.peek; if(D.peek) logEv({lv:VS.id,q:"peek",ok:null,fl,step:D.i,seed:VS.seed,tier:VS.t}); renderViz(); };
+  box.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>answerPred(+b.dataset.pk));
+  if($("#dsubm")) $("#dsubm").onclick=()=>{ D.why=$("#dwhy").value; D.sub=true; D.i=n-1; D.base=0;
+    logEv({lv:VS.id,q:"draw",ok:null,fl,ans:D.why.slice(0,200),ms:Date.now()-D.t0,seed:VS.seed,tier:VS.t}); D.fb=`<span class="ok">제출했습니다.</span> 아래 정답 그림(처음 → 끝에서 바뀐 값 = 노란색)과 내 그림을 비교해 보세요. 다른 곳이 있으면 ◀ 이전으로 거꾸로 따라가 봅니다.`; renderViz(); };
+  if($("#dwhy")) $("#dwhy").oninput=e=>{ D.why=e.target.value; };
+}
+function dPrev(){ const D=detState(); D.pend=null; D.fb=""; D.peek=false; D.base=null; D.i=Math.max(0,D.i-1); renderViz(); }
+function dNext(){
+  const det=VS.d.det, D=detState(), n=det.steps.length, fl=flOf(VS.id);
+  if(D.pend) return false;
+  if(D.i>=n-1){ finishRun(); return false; }
+  D.fb=""; D.peek=false;
+  if(fl===1||fl===2){
+    const u=detUnits(det,fl).find(x=>x.a===D.i+1);
+    if(u){ const q=predQ(det,u);
+      if(q&&!D.pd[q.key]){ D.pend=Object.assign({q},u); renderViz(); return false; }
+      if(fl===2){ D.i=u.b; D.base=u.a-1; renderViz(); if(D.i>=n-1) finishRun(); return true; }
+    }
+  }
+  D.i++; D.base=null; renderViz();
+  if(D.i>=n-1) finishRun();
+  return true;
+}
+function answerPred(k){
+  const D=detState(), u=D.pend, q=u.q, fl=flOf(VS.id), pick=q.opts[k], ok=fvT(pick)===q.ans;
+  D.pd[q.key]={ok,pick:fvT(pick)};
+  logEv({lv:VS.id,q:"pred",ok,fl,step:u.a,ans:fvT(pick).slice(0,40),seed:VS.seed,tier:VS.t,ms:Date.now()-D.t0});
+  D.fb=ok?`<span class="ok">✓ 예측 성공!</span> ${q.label} = ${esc(q.ans)}`:`<span class="bad">✗ 예측과 다릅니다.</span> 정답: ${q.label} = <span class="w">${esc(q.ans)}</span>. 노란 칸을 보며 왜 그런지 확인하세요.`;
+  D.pend=null;
+  if(fl===2){ D.i=u.b; D.base=u.a-1; }
+  else { D.i=u.a; D.base=null; if(u.b>u.a) D.fb+=` <span class="d">(이 줄의 미세 단계 ${u.b-u.a+1}개를 ▶로 이어서 볼 수 있습니다)</span>`; }
+  renderViz(); if(D.i>=VS.d.det.steps.length-1) finishRun();
+}
+function finishRun(){
+  const D=detState(), fl=flOf(VS.id); if(D.end) return; D.end=true;
+  const r=Object.values(D.pd), c=r.filter(x=>x.ok).length;
+  let msg="";
+  if(fl===0) msg=`끝까지 봤습니다. 다음에는 <b>${FLN[1]}</b>로 직접 예측해 보세요. <button class="btn mini" id="dup">${FLN[1]}로 바꾸기</button>`;
+  else if(fl<=2&&r.length){
+    const acc=c/r.length;
+    logEv({lv:VS.id,q:"fadeend",ok:acc>=0.8,fl,c,n:r.length,ms:Date.now()-D.t0,seed:VS.seed,tier:VS.t});
+    if(acc>=0.8){ msg=`예측 ${c}/${r.length} 정답! 보조를 한 단계 줄여 다음에는 <b>${FLN[fl+1]}</b>로 시작합니다.`; if(!S.fade) S.fade={}; S.fade[VS.id]=fl+1; save(); logEv({lv:VS.id,q:"fade",ok:null,fl:fl+1,why:"auto",seed:VS.seed,tier:VS.t}); }
+    else msg=`예측 ${c}/${r.length}. ${acc<0.5?`<b>${FLN[fl-1]}</b>로 한 번 더 보고 오면 좋아요. <button class="btn mini" id="ddn">한 단계 낮추기</button>`:"한 번 더 같은 단계로 연습해 보세요(처음 버튼)."}`;
+  } else if(fl===3) msg=`틀만 보고 끝까지 왔습니다. 정답 보기 없이 해냈다면 <b>${FLN[4]}</b>에 도전하세요. <button class="btn mini" id="dup">${FLN[4]}로 바꾸기</button>`;
+  if(!msg) return;
+  const D2=D; D2.fb=(D2.fb?D2.fb+"<br>":"")+`<span class="inf">🏁 ${msg}</span>`;
+  renderViz();
+  if($("#dup")) $("#dup").onclick=()=>{ setFL(Math.min(4,fl+1),"suggest"); renderViz(); };
+  if($("#ddn")) $("#ddn").onclick=()=>{ setFL(Math.max(0,fl-1),"suggest"); renderViz(); };
+}
+document.addEventListener("keydown",e=>{
+  if(!VS||!VS.d.det||!S.det||detLocked()||$("#lab").classList.contains("hide")||$("#v-lab").classList.contains("hide")) return;
+  const tg=e.target.tagName; if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT"||e.altKey||e.ctrlKey||e.metaKey) return;
+  if(e.key==="ArrowRight"){ e.preventDefault(); stopPlay(); dNext(); }
+  else if(e.key==="ArrowLeft"){ e.preventDefault(); stopPlay(); dPrev(); }
+});
 function toBig(raw,hexDef){
   let s=String(raw).replace(/[\s_,]/g,"").toLowerCase(); if(!s) return null;
   let neg=false; if(s[0]==="-"){neg=true;s=s.slice(1);}
@@ -1470,6 +2018,7 @@ function check(i){
 function renderDone(){
   const box=$("#xdone");
   if(!VS.ans.every(a=>a.ok)){ box.innerHTML=""; return; }
+  if(VS.d.det&&!VS.sc&&!VS.ul){ VS.ul=1; renderViz(); }
   if(VS.md==="guide"){
     if(!VS.fin){ VS.fin=true; S.gdone[VS.id]=1; logEv({lv:VS.id,q:"done",ok:true,seed:VS.seed,tier:VS.t,ms:Date.now()-VS.t0,hints:VS.hints,md:"guide"}); renderLevelNav(); renderMode(); }
     box.innerHTML=`<div class="term"><span class="ok">[+] 가이드 완료!</span>\n<span class="d">이제 같은 유형을 새 숫자로, 도움 없이 풀어 보세요. 혼자 풀기를 마치면 별(★)을 받습니다.</span></div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn go" id="xsolo">② 혼자 풀기 시작</button><button class="btn" id="xagain">가이드 한 번 더</button></div>`;
